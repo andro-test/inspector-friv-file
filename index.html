@@ -1417,17 +1417,37 @@
 
   async function sharePreparedZip() {
     if (!preparedZipBlob) return;
-    try {
-      const file = new File([preparedZipBlob], preparedZipName, { type: 'application/zip' });
-      if (navigator.share && (!navigator.canShare || navigator.canShare({ files: [file] }))) {
-        await navigator.share({ files: [file], title: 'Archivo Craftland', text: 'ZIP preparado con Craftland Inspector.' });
-      } else {
+
+    const fallbackDownload = () => {
+      try {
         savePreparedZip();
-        showToast('Este navegador no permite compartir archivos directamente. Se descargó el ZIP para adjuntarlo desde otra aplicación.', 'info');
+        showToast('No se pudo abrir el menú para compartir. El ZIP se descargó; adjuntalo desde la aplicación que quieras.', 'info');
+      } catch {
+        showToast('No se pudo compartir ni descargar automáticamente. Usá la opción Descargar.', 'error');
       }
+    };
+
+    try {
+      if (typeof navigator.share !== 'function' || typeof File === 'undefined') {
+        fallbackDownload();
+        return;
+      }
+
+      const file = new File([preparedZipBlob], preparedZipName, { type: 'application/zip' });
+      if (typeof navigator.canShare === 'function' && !navigator.canShare({ files: [file] })) {
+        fallbackDownload();
+        return;
+      }
+
+      await navigator.share({
+        files: [file],
+        title: 'Archivo Craftland',
+        text: 'ZIP preparado con Craftland Inspector.'
+      });
     } catch (err) {
+      // Cancelar el selector no es un error; cualquier otro fallo usa la descarga.
       if (err && err.name === 'AbortError') return;
-      notice(`No se pudo abrir el menú para compartir: ${err.message}`, 'error');
+      fallbackDownload();
     }
   }
 
