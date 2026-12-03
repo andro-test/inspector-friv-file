@@ -430,7 +430,7 @@
                   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0L7 9m5-5 5 5"/><path d="M4 16.5v2A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5v-2"/></svg>
                 </span>
                 <span class="upload-copy"><strong id="fileName">Seleccioná un ZIP o un ProjectData .bytes</strong><span id="fileHint">Podés elegir o arrastrar un ZIP, un ProjectData_slot_n.bytes o varios archivos a la vez.</span></span>
-                <input id="fileInput" type="file" multiple>
+                <input id="fileInput" type="file" accept=".zip,.bytes,.meta,.json,application/zip,application/octet-stream,application/json">
               </label>
               <div class="load-actions">
                 <button class="button" type="button" id="chooseBtn">Elegir archivo</button>
@@ -1622,15 +1622,33 @@
     return entries;
   }
 
+  const ALLOWED_LOOSE = [
+    /^UserLevelData_\d+\.bytes$/i,
+    /^SceneReview_\d+\.bytes$/i,
+    /^ProjectEditRecord_slot_\d+\.meta\.json$/i,
+    /^ProjectEditRecord_slot_\d+\.meta$/i,
+    /^ProjectData_slot_\d+\.meta$/i,
+    /^ProjectData_slot_\d+\.bytes$/i
+  ];
+
   function setSelection(list, append) {
     const incoming = Array.from(list || []);
     if (!incoming.length) return;
     const base = append && !selectionUsed ? selectedFiles : [];
     const merged = base.slice();
+    const rejected = [];
     incoming.forEach(f => {
+      const isZip = /\.zip$/i.test(f.name);
+      if (isZip) {
+        const other = merged.find(x => /\.zip$/i.test(x.name) && x.name !== f.name);
+        if (other) { rejected.push(`${f.name} (solo se permite 1 ZIP)`); return; }
+      } else if (!ALLOWED_LOOSE.some(re => re.test(f.name))) {
+        rejected.push(f.name); return;
+      }
       const i = merged.findIndex(x => x.name === f.name);
       if (i >= 0) merged[i] = f; else merged.push(f);
     });
+    if (!merged.length) { clearNotice(); notice(`No se puede subir: ${rejected.join(', ')}`, 'error'); return; }
     selectedFiles = merged;
     selectionUsed = false;
     selectedFile = merged.find(f => /\.zip$/i.test(f.name)) || merged[0];
@@ -1639,6 +1657,7 @@
     $('fileHint').textContent = merged.length > 1 ? `${formatBytes(total)} · Podés sumar más archivos o analizar` : `${formatBytes(selectedFile.size)} · Listo para analizar`;
     loadBtn.disabled = false;
     clearNotice();
+    if (rejected.length) notice(`No se puede subir: ${rejected.join(', ')}`, 'error');
   }
 
   async function loadSelectedFile() {
@@ -1673,7 +1692,7 @@
           notice('Se abrió el ZIP, pero no se encontró ProjectData_slot_n.bytes. No se habilitaron cambios.', 'warning');
         }
       } else if (/\.bytes$/i.test(selectedFile.name)) {
-        if (!/^ProjectData_slot_\d+\.bytes$/i.test(baseName(selectedFile.name))) throw new Error('El archivo individual debe llamarse ProjectData_slot_n.bytes.');
+        if (!/^ProjectData_slot_\d+\.bytes$/i.test(baseName(selectedFile.name))) throw new Error(`${baseName(selectedFile.name)} no se puede cargar solo; el único archivo individual permitido es ProjectData_slot_n.bytes.`);
         sourceKind = 'bytes';
         originalEntries = [{ name: baseName(selectedFile.name), data: bytes, originalSize: bytes.length }];
         workingEntries = cloneEntries(originalEntries);
@@ -1681,7 +1700,7 @@
         updateSelectionData(); updateSummary();
         notice('ProjectData individual cargado. El resultado se preparará como un archivo individual, sin ZIP.', 'info');
       } else {
-        throw new Error('Formato no admitido. Seleccioná un ZIP o un ProjectData_slot_n.bytes individual. No se aceptan archivos .meta individuales.');
+        throw new Error(`${baseName(selectedFile.name)} no se puede cargar solo; el único archivo individual permitido es ProjectData_slot_n.bytes.`);
       }
       setStage('loaded');
     } catch (err) {
