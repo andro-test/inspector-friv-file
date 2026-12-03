@@ -1,0 +1,1556 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101914">
+  <meta name="description" content="Inspeccioná mapas de Free Fire Craftland, consultá UID y slot, revisá sus imágenes y prepará archivos ZIP directamente en tu dispositivo.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Craftland Inspector">
+  <meta property="og:title" content="Craftland Inspector — Herramientas para mapas">
+  <meta property="og:description" content="Inspeccioná archivos de mapas de Free Fire Craftland, consultá UID y slot, revisá imágenes y prepará ZIP localmente desde tu navegador.">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Craftland Inspector — Herramientas para mapas">
+  <meta name="twitter:description" content="Inspeccioná mapas de Free Fire Craftland y prepará sus archivos ZIP directamente en tu dispositivo.">
+  <title>Craftland Inspector — UID & Slot</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b100d;
+      --surface: #111a14;
+      --surface-2: #17221a;
+      --surface-3: #1d2b21;
+      --line: #2a3a2e;
+      --line-strong: #405344;
+      --text: #edf4ed;
+      --muted: #9dad9f;
+      --soft: #c2cec3;
+      --accent: #c6ed83;
+      --accent-strong: #a6d75b;
+      --accent-ink: #18220f;
+      --warning: #f0c879;
+      --danger: #ef8980;
+      --success: #8bd5a5;
+      --radius: 17px;
+      --shadow: 0 18px 50px rgba(0,0,0,.22);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      min-width: 320px;
+      background:
+        radial-gradient(ellipse at 8% 0%, rgba(127,166,93,.11), transparent 38rem),
+        linear-gradient(180deg, #0d140f 0%, var(--bg) 42rem);
+      color: var(--text);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.5;
+    }
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+    button:disabled { cursor: not-allowed; opacity: .46; }
+    a { color: var(--accent); }
+    .shell { width: min(1120px, calc(100% - 32px)); margin: 0 auto; }
+    .topbar {
+      height: 66px; display: flex; align-items: center; justify-content: space-between;
+      border-bottom: 1px solid rgba(157,173,159,.15);
+    }
+    .brand { display: flex; align-items: center; gap: 11px; min-width: 0; }
+    .brand-mark {
+      width: 36px; height: 36px; flex: 0 0 36px; display: grid; place-items: center;
+      border: 1px solid rgba(198,237,131,.44); border-radius: 11px;
+      color: var(--accent); background: rgba(198,237,131,.08); font-weight: 850; letter-spacing: -.08em;
+    }
+    .brand-name { font-weight: 780; font-size: 13px; letter-spacing: .13em; white-space: nowrap; }
+    .brand-sub { color: var(--muted); font-size: 10px; letter-spacing: .14em; margin-top: 1px; }
+    .top-meta { display: flex; align-items: center; gap: 9px; }
+    .support-tag, .local-tag {
+      display: inline-flex; align-items: center; gap: 6px; border-radius: 999px;
+      font-size: 10px; font-weight: 750; letter-spacing: .07em; padding: 7px 10px;
+      border: 1px solid var(--line-strong); color: var(--soft); background: rgba(255,255,255,.025);
+    }
+    .support-tag { border-color: rgba(198,237,131,.35); color: var(--accent); }
+    .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--success); display: inline-block; }
+    .hero { padding: 34px 0 23px; display: flex; align-items: flex-end; justify-content: space-between; gap: 22px; }
+    .eyebrow { color: var(--accent); font-size: 10px; font-weight: 800; letter-spacing: .19em; text-transform: uppercase; }
+    h1 { font-size: clamp(27px, 5vw, 43px); line-height: 1.08; letter-spacing: -.045em; margin: 8px 0 10px; font-weight: 760; }
+    .hero p { max-width: 610px; color: var(--muted); margin: 0; font-size: 14px; }
+    .hero-note { color: var(--soft); font-size: 11px; text-align: right; max-width: 185px; padding-bottom: 4px; }
+    .main-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 17px; padding-bottom: 36px; }
+    .panel {
+      border: 1px solid var(--line); border-radius: var(--radius); background: linear-gradient(145deg, rgba(25,38,29,.97), rgba(16,25,19,.98));
+      box-shadow: var(--shadow); overflow: hidden;
+    }
+    .panel-head { padding: 17px 19px 14px; border-bottom: 1px solid rgba(157,173,159,.12); display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .panel-head h2 { margin: 0; font-size: 14px; letter-spacing: -.01em; font-weight: 740; }
+    .panel-kicker { color: var(--muted); font-size: 10px; letter-spacing: .12em; text-transform: uppercase; }
+    .panel-body { padding: 18px; }
+    .upload-row { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: stretch; }
+    .dropzone {
+      position: relative; min-height: 112px; border: 1px dashed #536657; border-radius: 13px; padding: 18px;
+      display: flex; align-items: center; gap: 14px; background: rgba(6,12,8,.22); transition: border-color .18s, background .18s;
+    }
+    .dropzone.drag { border-color: var(--accent); background: rgba(198,237,131,.07); }
+    .upload-icon { width: 43px; height: 43px; flex: 0 0 43px; border-radius: 12px; display: grid; place-items: center; background: rgba(198,237,131,.1); color: var(--accent); }
+    .upload-copy { min-width: 0; }
+    .upload-copy strong { display: block; font-size: 13px; font-weight: 700; }
+    .upload-copy span { display: block; color: var(--muted); font-size: 11px; margin-top: 4px; overflow-wrap: anywhere; }
+    .button {
+      min-height: 42px; border-radius: 11px; border: 1px solid var(--line-strong); padding: 0 15px;
+      color: var(--text); background: #202e24; font-weight: 720; font-size: 12px; transition: transform .15s, background .15s, border-color .15s;
+    }
+    .button:hover:not(:disabled) { background: #2a3b2d; border-color: #70856f; }
+    .button:active:not(:disabled) { transform: translateY(1px); }
+    .button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+    .button.primary:hover:not(:disabled) { background: #d5f59a; }
+    .button.subtle { background: transparent; }
+    .button.danger { border-color: rgba(239,137,128,.38); color: #ffc0ba; background: rgba(239,137,128,.07); }
+    .button.small { min-height: 34px; padding: 0 11px; font-size: 11px; }
+    .load-actions { display: flex; flex-direction: column; justify-content: center; gap: 8px; min-width: 150px; }
+    #fileInput { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+    .load-status { display: none; align-items: center; gap: 9px; color: var(--muted); font-size: 11px; margin-top: 12px; }
+    .load-status.show { display: flex; }
+    .spinner { width: 15px; height: 15px; border: 2px solid rgba(198,237,131,.2); border-top-color: var(--accent); border-radius: 50%; animation: spin .8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .notice { margin-top: 13px; padding: 11px 13px; border-radius: 10px; font-size: 11px; color: var(--soft); background: rgba(198,237,131,.055); border: 1px solid rgba(198,237,131,.13); }
+    .notice.warning { border-color: rgba(240,200,121,.24); background: rgba(240,200,121,.055); }
+    .notice.error { border-color: rgba(239,137,128,.28); background: rgba(239,137,128,.06); color: #ffd0cb; }
+    .notice strong { color: var(--text); }
+    .hidden { display: none !important; }
+    .file-select-row { display: none; gap: 10px; align-items: center; margin-top: 13px; }
+    .file-select-row.show { display: flex; }
+    .file-select-row label { color: var(--muted); font-size: 11px; }
+    select, .text-input {
+      width: 100%; min-width: 0; min-height: 42px; padding: 0 12px; color: var(--text);
+      border-radius: 10px; border: 1px solid var(--line-strong); background: #0d1710; outline: none;
+    }
+    select:focus, .text-input:focus, button:focus-visible, .dropzone:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .file-select-row select { max-width: 330px; }
+    .empty-state { padding: 25px 18px; text-align: center; color: var(--muted); font-size: 12px; }
+    .empty-state strong { color: var(--soft); display: block; margin-bottom: 4px; }
+    .map-grid { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(280px, .88fr); gap: 18px; }
+    .map-title { font-size: clamp(20px, 3vw, 27px); letter-spacing: -.035em; line-height: 1.15; margin: 0 0 8px; overflow-wrap: anywhere; }
+    .map-description { margin: 0; color: var(--soft); font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .map-placeholder { color: var(--muted); font-size: 12px; }
+    .facts { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 9px; margin-top: 18px; }
+    .fact { padding: 11px 12px; border: 1px solid rgba(157,173,159,.15); background: rgba(0,0,0,.14); border-radius: 11px; min-width: 0; }
+    .fact-label { color: var(--muted); text-transform: uppercase; letter-spacing: .11em; font-size: 9px; font-weight: 750; }
+    .fact-value { margin-top: 5px; font-size: 13px; color: var(--text); font-weight: 700; overflow-wrap: anywhere; }
+    .fact-value.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; }
+    .preview-block { min-width: 0; }
+    .preview-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 9px; }
+    .preview-top strong { font-size: 12px; }
+    .preview-count { color: var(--muted); font-size: 10px; font-variant-numeric: tabular-nums; }
+    .carousel { position: relative; height: 220px; border-radius: 13px; overflow: hidden; background: #070c08; border: 1px solid rgba(157,173,159,.18); isolation: isolate; }
+    .carousel img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; will-change: transform; }
+    .carousel .current { transform: translateX(0); }
+    .carousel .incoming { transform: translateX(-100%); }
+    .carousel .outgoing { transform: translateX(100%); }
+    .carousel-controls { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 9px; }
+    .carousel-buttons { display: flex; gap: 6px; }
+    .carousel-caption { color: var(--muted); font-size: 10px; }
+    .carousel-placeholder { height: 100%; display: grid; place-items: center; text-align: center; padding: 20px; color: #788879; font-size: 11px; }
+    .carousel-placeholder span { display: block; font-size: 25px; margin-bottom: 7px; }
+    .dots { display: flex; gap: 5px; align-items: center; justify-content: center; }
+    .dot-btn { width: 6px; height: 6px; border: 0; padding: 0; border-radius: 10px; background: #536456; min-height: 6px; transition: width .2s, background .2s; }
+    .dot-btn.active { width: 18px; background: var(--accent); }
+    .tools-grid { display: grid; grid-template-columns: minmax(0,1fr) minmax(230px,.62fr); gap: 20px; }
+    .tool-section h3 { margin: 0 0 5px; font-size: 13px; }
+    .tool-section > p { color: var(--muted); margin: 0 0 14px; font-size: 11px; }
+    .choices { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px; }
+    .choice { position: relative; display: flex; gap: 10px; align-items: flex-start; border: 1px solid var(--line); background: rgba(0,0,0,.13); border-radius: 12px; padding: 12px; cursor: pointer; min-height: 72px; }
+    .choice:has(input:checked) { border-color: rgba(198,237,131,.75); background: rgba(198,237,131,.07); }
+    .choice input { accent-color: var(--accent-strong); margin: 3px 0 0; flex: 0 0 auto; }
+    .choice strong { display: block; font-size: 11px; }
+    .choice small { display: block; color: var(--muted); font-size: 10px; margin-top: 3px; line-height: 1.35; }
+    .uid-input-wrap { margin-top: 12px; max-width: 400px; }
+    .field-label { display: block; font-size: 10px; color: var(--muted); margin-bottom: 6px; }
+    .inline-help { margin-top: 6px; color: var(--muted); font-size: 10px; }
+    .slot-box { padding-left: 19px; border-left: 1px solid rgba(157,173,159,.16); }
+    .slot-box .text-input { max-width: 180px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+    .action-explain { color: var(--muted); font-size: 10px; margin-top: 12px; }
+    .result-area { margin-top: 16px; border-top: 1px solid rgba(157,173,159,.13); padding-top: 14px; }
+    .result-area h3 { margin: 0 0 10px; font-size: 12px; }
+    .result-list { display: grid; gap: 7px; }
+    .result-item { display: flex; gap: 9px; align-items: flex-start; padding: 9px 11px; border-radius: 9px; border: 1px solid rgba(157,173,159,.13); background: rgba(0,0,0,.14); font-size: 11px; }
+    .result-icon { color: var(--success); font-weight: 900; }
+    .result-item.warn .result-icon { color: var(--warning); }
+    .result-item.error .result-icon { color: var(--danger); }
+    .result-item span:last-child { overflow-wrap: anywhere; }
+    .inventory { margin-top: 17px; border-top: 1px solid rgba(157,173,159,.13); padding-top: 13px; }
+    .inventory summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 11px; color: var(--soft); font-weight: 700; }
+    .inventory summary::-webkit-details-marker { display: none; }
+    .inventory summary::after { content: "+"; color: var(--accent); font-size: 17px; }
+    .inventory[open] summary::after { content: "−"; }
+    .inventory-list { display: grid; gap: 6px; margin-top: 12px; }
+    .inventory-row { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-bottom: 1px solid rgba(157,173,159,.09); font-size: 10px; }
+    .inventory-row span:first-child { min-width: 0; overflow-wrap: anywhere; color: var(--soft); }
+    .inventory-row span:last-child { flex: 0 0 auto; color: var(--muted); }
+    .privacy-grid { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 18px; }
+    .privacy-grid h2 { margin: 0 0 5px; font-size: 13px; }
+    .privacy-grid p { margin: 0; color: var(--muted); font-size: 11px; max-width: 760px; }
+    .privacy-mark { color: var(--accent); border: 1px solid rgba(198,237,131,.3); background: rgba(198,237,131,.06); border-radius: 11px; padding: 10px 12px; font-size: 10px; font-weight: 750; white-space: nowrap; }
+    footer { padding: 18px 0 28px; color: #78877a; font-size: 10px; text-align: center; }
+    .toast { position: fixed; z-index: 30; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); transform: translate(-50%, 20px); opacity: 0; pointer-events: none; background: #e4f4cf; color: #17220f; padding: 11px 15px; border-radius: 10px; font-size: 12px; font-weight: 700; box-shadow: 0 12px 34px rgba(0,0,0,.3); transition: opacity .2s, transform .2s; max-width: calc(100% - 30px); }
+    .toast.show { opacity: 1; transform: translate(-50%,0); }
+    @media (max-width: 760px) {
+      .shell { width: min(100% - 22px, 620px); }
+      .topbar { height: 58px; }
+      .brand-name { font-size: 11px; }
+      .brand-sub { font-size: 9px; }
+      .support-tag { font-size: 9px; padding: 6px 8px; }
+      .local-tag { display: none; }
+      .hero { padding: 27px 0 19px; display: block; }
+      .hero-note { display: none; }
+      .hero p { font-size: 13px; }
+      .panel-head { padding: 15px 15px 12px; }
+      .panel-body { padding: 14px; }
+      .upload-row { grid-template-columns: 1fr; }
+      .dropzone { min-height: 100px; padding: 14px; }
+      .load-actions { display: grid; grid-template-columns: 1fr 1fr; min-width: 0; }
+      .map-grid, .tools-grid { grid-template-columns: 1fr; }
+      .map-grid { gap: 20px; }
+      .slot-box { border-left: 0; border-top: 1px solid rgba(157,173,159,.16); padding: 16px 0 0; }
+      .slot-box .text-input { max-width: none; }
+      .carousel { height: clamp(190px, 54vw, 290px); }
+      .privacy-grid { grid-template-columns: 1fr; }
+      .privacy-mark { justify-self: start; }
+    }
+    @media (max-width: 430px) {
+      .choices { grid-template-columns: 1fr; }
+      .facts { gap: 7px; }
+      .fact { padding: 9px 10px; }
+      .fact-value { font-size: 12px; }
+      .load-actions { grid-template-columns: 1fr; }
+      .carousel-controls { align-items: flex-start; }
+      .carousel-caption { max-width: 115px; }
+      .file-select-row { align-items: flex-start; flex-direction: column; }
+      .file-select-row select { max-width: none; }
+      .actions .button { flex: 1 1 135px; }
+    }
+
+    .map-grid { display: block; }
+    .map-title { font-size: clamp(22px, 4vw, 30px); margin: 18px 0 10px; }
+    .map-description { margin: 12px 0 20px; font-size: 14px; line-height: 1.55; }
+    .map-cover { margin: 0 0 16px; }
+    .map-cover .carousel { height: clamp(170px, 43vw, 300px); border-radius: 18px; background: #0b1110; }
+    .carousel-caption.full-caption { display: block; padding: 10px 0 0; font-size: 11px; color: var(--muted); line-height: 1.45; }
+    .map-status-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 11px 0 14px; }
+    .map-status, .slot-status { display: inline-flex; align-items: center; border-radius: 999px; padding: 7px 12px; font-size: 11px; font-weight: 750; }
+    .map-status.success { color: #4ee0ad; background: rgba(59,210,158,.13); }
+    .map-status.warning { color: #e6c17e; background: rgba(230,193,126,.11); }
+    .map-status.neutral, .slot-status { color: var(--soft); background: rgba(157,173,159,.12); }
+    .info-section-title { margin: 26px 0 12px; color: #4ee0ad; font-size: 12px; font-weight: 850; letter-spacing: .11em; }
+    .map-info-card, .map-files-card { border-radius: 17px; padding: 16px 18px; background: #0e1417; border: 1px solid rgba(157,173,159,.12); }
+    .info-row { display: grid; grid-template-columns: minmax(90px, .7fr) minmax(0, 1.7fr); gap: 14px; padding: 9px 0; align-items: start; }
+    .info-row + .info-row { border-top: 1px solid rgba(157,173,159,.08); }
+    .info-row-label { color: var(--muted); font-size: 13px; }
+    .info-row-value { color: var(--text); font-size: 14px; font-weight: 560; overflow-wrap: anywhere; }
+    .info-row-value.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; }
+    .map-files-card { padding: 10px 18px; }
+    .map-file-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 11px 0; }
+    .map-file-row + .map-file-row { border-top: 1px solid rgba(157,173,159,.07); }
+    .map-file-name-wrap { min-width: 0; }
+    .map-file-name { color: var(--text); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; overflow-wrap: anywhere; }
+    .map-file-description { color: var(--muted); font-size: 11px; margin-top: 2px; }
+    .map-file-size { flex: 0 0 auto; color: #4ee0ad; font-size: 12px; font-variant-numeric: tabular-nums; }
+    .choice.disabled { opacity: .45; }
+    .dialog-backdrop { position: fixed; z-index: 1000; inset: 0; display: grid; place-items: center; padding: 18px; background: rgba(0,0,0,.72); backdrop-filter: blur(7px); }
+    .scope-dialog { width: min(440px, 100%); padding: 22px; border: 1px solid var(--line-strong); border-radius: 18px; background: #111a14; box-shadow: 0 24px 80px rgba(0,0,0,.48); display: grid; gap: 10px; }
+    .scope-dialog h3 { margin: 0; font-size: 18px; }
+    .scope-dialog p { margin: 0 0 6px; font-size: 12px; color: var(--muted); }
+    .scope-dialog .button { width: 100%; }
+    .scope-dialog .button.subtle { background: transparent; }
+    .processing-layer { position: fixed; z-index: 1200; inset: 0; display: grid; place-items: center; padding: 22px; background: rgba(5,9,7,.84); backdrop-filter: blur(8px); }
+    .processing-card { width: min(340px,100%); padding: 25px 22px; text-align: center; border: 1px solid var(--line-strong); border-radius: 19px; background: #111a14; box-shadow: 0 24px 80px rgba(0,0,0,.5); }
+    .processing-spinner { width: 38px; height: 38px; margin: 0 auto 15px; border: 3px solid rgba(198,237,131,.18); border-top-color: var(--accent); border-radius: 50%; animation: spin .8s linear infinite; }
+    .processing-card strong { display:block; font-size:14px; }
+    .processing-card span { display:block; color:var(--muted); font-size:11px; margin-top:5px; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .result-area { display:none; margin-top:18px; border:1px solid var(--line); border-radius:14px; padding:14px; background:rgba(0,0,0,.14); }
+    .result-area.show { display:block; }
+    .result-file-head { display:flex; align-items:center; gap:10px; }
+    .result-file-icon { width:38px; height:38px; display:grid; place-items:center; border-radius:11px; color:var(--accent); background:rgba(198,237,131,.09); border:1px solid rgba(198,237,131,.22); font-size:11px; font-weight:850; }
+    .result-file-main { min-width:0; flex:1; }
+    .result-file-name { font-size:12px; font-weight:750; overflow-wrap:anywhere; }
+    .result-file-size { color:var(--muted); font-size:10px; margin-top:2px; }
+    .result-menu-wrap { position:relative; }
+    .result-menu-button { width:36px; height:36px; border:1px solid var(--line-strong); border-radius:10px; color:var(--text); background:var(--surface-2); font-size:22px; line-height:1; }
+    .result-menu { position:absolute; z-index:10; right:0; top:42px; width:155px; padding:5px; border:1px solid var(--line-strong); border-radius:11px; background:#17221a; box-shadow:0 14px 36px rgba(0,0,0,.4); }
+    .result-menu[hidden] { display:none; }
+    .result-menu button { display:block; width:100%; border:0; border-radius:7px; background:transparent; color:var(--text); text-align:left; padding:10px; font-size:11px; }
+    .result-menu button:active { background:rgba(198,237,131,.1); }
+    .result-changes { margin-top:13px; padding-top:12px; border-top:1px solid rgba(157,173,159,.13); }
+    .result-changes h3 { margin:0 0 9px; font-size:11px; }
+    @media (max-width: 560px) {
+      .hero { padding: 24px 0 18px; }
+      .hero-note { display: none; }
+      .panel-head { padding: 15px; }
+      .panel-body { padding: 15px; }
+      .upload-row { grid-template-columns: 1fr; }
+      .dropzone { min-height: 100px; padding: 14px; }
+      .load-actions { display: grid; grid-template-columns: 1fr 1fr; min-width: 0; }
+      .info-row { grid-template-columns: 90px minmax(0, 1fr); gap: 10px; }
+      .info-row-label { font-size: 12px; }
+      .info-row-value { font-size: 13px; }
+      .map-info-card, .map-files-card { padding-left: 14px; padding-right: 14px; }
+    }
+    @media (max-width: 430px) {
+      .load-actions { grid-template-columns: 1fr; }
+      .map-file-row { gap: 8px; }
+      .map-file-name { font-size: 11px; }
+      .map-file-size { font-size: 11px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">CL</div>
+        <div>
+          <div class="brand-name">CRAFTLAND INSPECTOR</div>
+          <div class="brand-sub">FILE TOOLS · UID / SLOT</div>
+        </div>
+      </div>
+      <div class="top-meta">
+        <span class="support-tag">SOPORTE OB55</span>
+        <span class="local-tag"><i class="dot"></i> PROCESAMIENTO LOCAL</span>
+      </div>
+    </header>
+
+    <section class="hero">
+      <div>
+        <div class="eyebrow">Herramienta de archivos</div>
+        <h1>Inspector de mapas</h1>
+        <p>Consultá los datos disponibles del mapa, revisá las imágenes de SceneReview y prepará cambios de UID o slot sobre el archivo ProjectData correspondiente.</p>
+      </div>
+      <div class="hero-note">Una herramienta local para revisar y preparar archivos Craftland.</div>
+    </section>
+
+    <main class="main-grid">
+      <section class="panel" aria-labelledby="loadTitle">
+        <div class="panel-head">
+          <div><div class="panel-kicker">Paso 01</div><h2 id="loadTitle">Cargar archivo</h2></div>
+          <span class="panel-kicker">ZIP o BYTES individual</span>
+        </div>
+        <div class="panel-body">
+          <div class="upload-row">
+            <label class="dropzone" id="dropzone" for="fileInput" tabindex="0">
+              <span class="upload-icon" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0L7 9m5-5 5 5"/><path d="M4 16.5v2A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5v-2"/></svg>
+              </span>
+              <span class="upload-copy"><strong id="fileName">Seleccioná un ZIP o un ProjectData .bytes</strong><span id="fileHint">Podés cargar un ZIP completo o un ProjectData_slot_n.bytes individual.</span></span>
+              <input id="fileInput" type="file" accept=".zip,.bytes,application/zip,application/octet-stream">
+            </label>
+            <div class="load-actions">
+              <button class="button" type="button" id="chooseBtn">Elegir archivo</button>
+              <button class="button primary" type="button" id="loadBtn" disabled>Cargar y analizar</button>
+            </div>
+          </div>
+          <div class="load-status" id="loadStatus" role="status" aria-live="polite"><span class="spinner" aria-hidden="true"></span><span id="loadStatusText">Procesando archivo…</span></div>
+          <div id="loadNotice" class="notice hidden" role="status"></div>
+          <div class="file-select-row" id="targetRow">
+            <label for="targetSelect">ProjectData a inspeccionar:</label>
+            <select id="targetSelect"></select>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="mapTitleSection">
+        <div class="panel-head">
+          <div><div class="panel-kicker">Paso 02</div><h2 id="mapTitleSection">Información del mapa</h2></div>
+          <span class="panel-kicker" id="mapSource">Esperando archivo</span>
+        </div>
+        <div class="panel-body" id="mapPanel">
+          <div class="empty-state"><strong>Sin información cargada</strong>Al analizar un ZIP o un ProjectData_slot_n.bytes aparecerán los datos que puedan leerse.</div>
+        </div>
+      </section>
+
+      <section class="panel" id="toolsPanel" aria-labelledby="toolsTitle">
+        <div class="panel-head">
+          <div><div class="panel-kicker">Paso 03</div><h2 id="toolsTitle">Herramientas de modificación</h2></div>
+          <span class="panel-kicker">UID / SLOT · ZIP Y BYTES</span>
+        </div>
+        <div class="panel-body" id="toolsBody">
+          <div class="empty-state"><strong>Herramientas no disponibles</strong>Cargá un ZIP que incluya ProjectData_slot_n.bytes. Un archivo .bytes individual se puede modificar y descargar por separado.</div>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="privacyTitle">
+        <div class="panel-body privacy-grid">
+          <div>
+            <h2 id="privacyTitle">Datos y privacidad</h2>
+            <p>El análisis y los cambios se realizan en tu navegador. Esta página no tiene servidor propio, no sube los archivos, no recopila UID ni guarda tus datos. No se usan cuentas, rastreadores ni servicios externos. El archivo solo sale de tu dispositivo cuando elegís descargar el resultado. El alojamiento estático (por ejemplo, GitHub Pages) puede tener sus propios registros técnicos independientes.</p>
+          </div>
+          <div class="privacy-mark">LOCAL · SIN SUBIDAS</div>
+        </div>
+      </section>
+    </main>
+    
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  const $ = id => document.getElementById(id);
+  const fileInput = $('fileInput');
+  const chooseBtn = $('chooseBtn');
+  const loadBtn = $('loadBtn');
+  const dropzone = $('dropzone');
+  const loadStatus = $('loadStatus');
+  const loadStatusText = $('loadStatusText');
+  const loadNotice = $('loadNotice');
+  const targetRow = $('targetRow');
+  const targetSelect = $('targetSelect');
+  const mapPanel = $('mapPanel');
+  const toolsBody = $('toolsBody');
+  const mapSource = $('mapSource');
+  const toast = $('toast');
+
+  const MAX_FILE_SIZE = 180 * 1024 * 1024;
+  const MAX_ENTRIES = 700;
+  const textDecoder = new TextDecoder('utf-8', { fatal: false });
+  const encoder = new TextEncoder();
+
+  let selectedFile = null;
+  let sourceKind = null; // zip | bytes
+  let originalEntries = [];
+  let workingEntries = [];
+  let targetPath = null;
+  let initialTargetPath = null;
+  let mapSlot = null; // slot de los archivos asociados al mapa en el ZIP
+  let targetMetaPath = null;
+  let scenePath = null;
+  let metaInfo = null;
+  let sceneImages = [];
+  let sceneUrls = [];
+  let sceneSourceSize = 0;
+  let currentSlide = 0;
+  let carouselTimer = null;
+  let applied = false;
+  let appliedMessages = [];
+  let preparedZipBlob = null;
+  let preparedZipName = 'craftland_resultado.zip';
+  let toastTimer = null;
+
+  function formatBytes(bytes) {
+    if (!Number.isFinite(Number(bytes))) return '';
+    const n = Number(bytes);
+    if (n < 1024) return `${n} B`;
+    if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
+    return `${(n / (1024 * 1024)).toFixed(1)} MB`;
+  }
+
+  function baseName(path) { return String(path || '').split(/[\\/]/).pop(); }
+  function directoryName(path) {
+    const s = String(path || '');
+    const i = Math.max(s.lastIndexOf('/'), s.lastIndexOf('\\'));
+    return i < 0 ? '' : s.slice(0, i);
+  }
+  function sameDirectory(a, b) { return directoryName(a) === directoryName(b); }
+
+  function matchSlotName(path, extension) {
+    const m = baseName(path).match(new RegExp(`^ProjectData_slot_(\\d+)\\.${extension}$`, 'i'));
+    return m ? m[1] : null;
+  }
+
+  function sceneSlotName(path) {
+    const m = baseName(path).match(/^SceneReview_(\d+)\.bytes$/i);
+    return m ? m[1] : null;
+  }
+
+  function knownSlotName(path) {
+    const b = baseName(path);
+    let m = b.match(/^ProjectData_slot_(\d+)\.(?:bytes|meta)$/i);
+    if (!m) m = b.match(/^ProjectEditRecord_slot_(\d+)\.meta(?:\.json)?$/i);
+    if (!m) m = b.match(/^SceneReview_(\d+)\.bytes$/i);
+    if (!m) m = b.match(/^UserLevelData_(\d+)\.bytes$/i);
+    return m ? m[1] : null;
+  }
+
+  function cloneEntries(entries) {
+    return entries.map(e => ({ name: e.name, data: e.data.slice(), originalSize: e.originalSize ?? e.data.length }));
+  }
+
+  function setBusy(on, message = 'Procesando archivo…') {
+    loadStatus.classList.toggle('show', on);
+    loadStatusText.textContent = message;
+    chooseBtn.disabled = on;
+    loadBtn.disabled = on || !selectedFile;
+  }
+
+  function notice(message, type = 'info') {
+    loadNotice.textContent = message;
+    loadNotice.className = `notice${type === 'warning' ? ' warning' : type === 'error' ? ' error' : ''}`;
+  }
+
+  function clearNotice() {
+    loadNotice.textContent = '';
+    loadNotice.className = 'notice hidden';
+  }
+
+  function showToast(message, type = 'ok') {
+    toast.textContent = message;
+    toast.className = `toast show${type === 'error' ? ' error' : ''}`;
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { toast.className = 'toast'; }, 3600);
+  }
+
+  function readVarint(bytes, start) {
+    let value = 0n;
+    let shift = 0n;
+    let pos = start;
+    for (let i = 0; i < 10 && pos < bytes.length; i++) {
+      const b = bytes[pos++];
+      value |= BigInt(b & 0x7f) << shift;
+      if ((b & 0x80) === 0) return { value, next: pos, length: pos - start };
+      shift += 7n;
+    }
+    return null;
+  }
+
+  function encodeVarint(value) {
+    let n = BigInt(value);
+    if (n < 0n || n > 18446744073709551615n) throw new Error('El UID debe estar entre 0 y 18446744073709551615.');
+    const out = [];
+    while (n > 0x7fn) {
+      out.push(Number((n & 0x7fn) | 0x80n));
+      n >>= 7n;
+    }
+    out.push(Number(n));
+    return new Uint8Array(out.length ? out : [0]);
+  }
+
+  // Parser estricto de campos protobuf con offsets exactos. No busca coincidencias numéricas en bruto.
+  function parseProtoFieldList(bytes) {
+    const fields = [];
+    let pos = 0;
+    while (pos < bytes.length) {
+      const start = pos;
+      const tagInfo = readVarint(bytes, pos);
+      if (!tagInfo || tagInfo.value === 0n) return null;
+      const tag = Number(tagInfo.value);
+      const fieldNo = Math.floor(tag / 8);
+      const wire = tag & 7;
+      if (!fieldNo || fieldNo > 536870911) return null;
+      pos = tagInfo.next;
+      let value, valueOffset, valueLength;
+      if (wire === 0) {
+        valueOffset = pos;
+        const v = readVarint(bytes, pos);
+        if (!v) return null;
+        value = v.value;
+        valueLength = v.length;
+        pos = v.next;
+      } else if (wire === 1) {
+        valueOffset = pos; valueLength = 8;
+        if (pos + 8 > bytes.length) return null;
+        value = bytes.slice(pos, pos + 8); pos += 8;
+      } else if (wire === 2) {
+        const l = readVarint(bytes, pos);
+        if (!l || l.value > BigInt(bytes.length - l.next)) return null;
+        valueOffset = l.next; valueLength = Number(l.value);
+        value = bytes.slice(valueOffset, valueOffset + valueLength);
+        pos = valueOffset + valueLength;
+      } else if (wire === 5) {
+        valueOffset = pos; valueLength = 4;
+        if (pos + 4 > bytes.length) return null;
+        value = bytes.slice(pos, pos + 4); pos += 4;
+      } else {
+        return null;
+      }
+      fields.push({ fieldNo, wire, value, start, end: pos, valueOffset, valueLength });
+    }
+    return fields;
+  }
+
+  function getVarintField(bytes, fieldNo) {
+    const fields = parseProtoFieldList(bytes);
+    if (!fields) return null;
+    const matches = fields.filter(f => f.fieldNo === fieldNo && f.wire === 0);
+    if (matches.length !== 1) return null;
+    return { value: matches[0].value, field: matches[0], fields };
+  }
+
+  // ProjectData: UID = campo superior 7/wire 0, seguido por el campo 8.
+  function getProjectDataUid(bytes) {
+    const fields = parseProtoFieldList(bytes);
+    if (!fields) return null;
+    const indexes = fields.map((f, i) => ({ f, i })).filter(x => x.f.fieldNo === 7 && x.f.wire === 0);
+    if (indexes.length !== 1) return null;
+    const { f, i } = indexes[0];
+    if (!fields[i + 1] || fields[i + 1].fieldNo !== 8 || fields[i + 1].wire !== 2) return null;
+    return { value: f.value, field: f, fields };
+  }
+
+  // ProjectData meta: UID = campo superior 49/wire 0.
+  function getMetaUid(bytes) { return getVarintField(bytes, 49); }
+
+  function replaceRange(bytes, start, end, replacement) {
+    const out = new Uint8Array(bytes.length - (end - start) + replacement.length);
+    out.set(bytes.slice(0, start), 0);
+    out.set(replacement, start);
+    out.set(bytes.slice(end), start + replacement.length);
+    return out;
+  }
+
+  function replaceProtoVarint(bytes, fieldNo, newValue, expectedOld = null, requireProjectData = false) {
+    const found = requireProjectData ? getProjectDataUid(bytes) : getVarintField(bytes, fieldNo);
+    if (!found || (requireProjectData ? fieldNo !== 7 : false)) {
+      throw new Error(`No se encontró de forma inequívoca el campo ${fieldNo} en la estructura esperada.`);
+    }
+    if (expectedOld !== null && found.value !== BigInt(expectedOld)) {
+      throw new Error(`El campo ${fieldNo} ya no coincide con el UID analizado. No se aplicaron cambios.`);
+    }
+    const encoded = encodeVarint(newValue);
+    return replaceRange(bytes, found.field.valueOffset, found.field.valueOffset + found.field.valueLength, encoded);
+  }
+
+  function fieldVarint(fields, n) {
+    const list = fields.filter(x => x.fieldNo === n && x.wire === 0);
+    return list.length === 1 ? list[0].value : null;
+  }
+
+  function fieldText(fields, n) {
+    const list = fields.filter(x => x.fieldNo === n && x.wire === 2 && x.value instanceof Uint8Array);
+    if (list.length !== 1 || !list[0].value.length) return null;
+    const value = textDecoder.decode(list[0].value).replace(/\u0000+$/g, '').trim();
+    return value || null;
+  }
+
+  function parseMeta(bytes, filename) {
+    const fields = parseProtoFieldList(bytes);
+    if (!fields) return { filename, valid: false };
+    const name = fieldText(fields, 2);
+    const description = fieldText(fields, 3);
+    const timestamp = fieldVarint(fields, 9);
+    const uid = fieldVarint(fields, 49);
+    const sizeProject = fieldVarint(fields, 15);
+    const sizeLevel = fieldVarint(fields, 14);
+    const date = timestamp !== null && timestamp > 0n && timestamp < 10000000000000n
+      ? new Date(Number(timestamp) * (timestamp < 100000000000n ? 1000 : 1)) : null;
+    return {
+      filename, valid: true, name, description,
+      uid: uid !== null ? uid.toString() : null,
+      timestamp: timestamp !== null ? timestamp.toString() : null,
+      date: date && !Number.isNaN(date.getTime()) ? date : null,
+      sizeProject: sizeProject !== null ? sizeProject.toString() : null,
+      sizeLevel: sizeLevel !== null ? sizeLevel.toString() : null
+    };
+  }
+
+  async function inflateRaw(compressed) {
+    if (typeof DecompressionStream === 'undefined') throw new Error('Este navegador no permite descomprimir ZIP localmente. Abrí el HTML en Chrome actualizado.');
+    let stream;
+    try { stream = new Blob([compressed]).stream().pipeThrough(new DecompressionStream('deflate-raw')); }
+    catch { throw new Error('El navegador no admite ZIP deflate-raw. Abrí el HTML en Chrome actualizado.'); }
+    return new Uint8Array(await new Response(stream).arrayBuffer());
+  }
+
+  async function deflateRaw(data) {
+    if (typeof CompressionStream === 'undefined') return null;
+    try {
+      const stream = new Blob([data]).stream().pipeThrough(new CompressionStream('deflate-raw'));
+      return new Uint8Array(await new Response(stream).arrayBuffer());
+    } catch { return null; }
+  }
+
+  function findEndOfCentralDirectory(bytes) {
+    const min = Math.max(0, bytes.length - 65557);
+    for (let i = bytes.length - 22; i >= min; i--) {
+      if (bytes[i] === 0x50 && bytes[i+1] === 0x4b && bytes[i+2] === 0x05 && bytes[i+3] === 0x06) return i;
+    }
+    return -1;
+  }
+
+  async function readZip(fileBytes) {
+    const bytes = fileBytes;
+    const eocd = findEndOfCentralDirectory(bytes);
+    if (eocd < 0) throw new Error('No parece ser un ZIP válido o está incompleto.');
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    const diskNo = view.getUint16(eocd + 4, true);
+    const centralDisk = view.getUint16(eocd + 6, true);
+    const count = view.getUint16(eocd + 10, true);
+    const centralSize = view.getUint32(eocd + 12, true);
+    const centralOffset = view.getUint32(eocd + 16, true);
+    if (diskNo !== 0 || centralDisk !== 0 || count === 0xffff || centralOffset === 0xffffffff || centralSize === 0xffffffff) {
+      throw new Error('Este ZIP usa un formato multidisco o ZIP64 que no es compatible.');
+    }
+    if (count > MAX_ENTRIES) throw new Error(`El ZIP contiene demasiados elementos (límite ${MAX_ENTRIES}).`);
+    if (centralOffset + centralSize > bytes.length) throw new Error('Índice central ZIP fuera de rango.');
+    const entries = [];
+    let p = centralOffset;
+    for (let i = 0; i < count; i++) {
+      const header = p;
+      if (p + 46 > bytes.length || view.getUint32(p, true) !== 0x02014b50) throw new Error('Índice central ZIP dañado.');
+      const flags = view.getUint16(p + 8, true);
+      const method = view.getUint16(p + 10, true);
+      const expectedCrc = view.getUint32(p + 16, true);
+      const compSize = view.getUint32(p + 20, true);
+      const uncompSize = view.getUint32(p + 24, true);
+      const nameLen = view.getUint16(p + 28, true);
+      const extraLen = view.getUint16(p + 30, true);
+      const commentLen = view.getUint16(p + 32, true);
+      const localOffset = view.getUint32(p + 42, true);
+      if (compSize === 0xffffffff || uncompSize === 0xffffffff || localOffset === 0xffffffff) throw new Error('El ZIP contiene una entrada ZIP64 no compatible.');
+      if (header + 46 + nameLen + extraLen + commentLen > bytes.length) throw new Error('Índice central ZIP truncado.');
+      const nameBytes = bytes.slice(header + 46, header + 46 + nameLen);
+      const name = (flags & 0x0800) ? textDecoder.decode(nameBytes) : decodeZipName(nameBytes);
+      p = header + 46 + nameLen + extraLen + commentLen;
+      if (name.endsWith('/')) continue;
+      if (localOffset + 30 > bytes.length || view.getUint32(localOffset, true) !== 0x04034b50) throw new Error(`Cabecera local inválida en ${name}.`);
+      const localNameLen = view.getUint16(localOffset + 26, true);
+      const localExtraLen = view.getUint16(localOffset + 28, true);
+      const dataStart = localOffset + 30 + localNameLen + localExtraLen;
+      const dataEnd = dataStart + compSize;
+      if (dataEnd > bytes.length) throw new Error(`Datos incompletos en ${name}.`);
+      const packed = bytes.slice(dataStart, dataEnd);
+      let data;
+      if (method === 0) data = packed;
+      else if (method === 8) data = await inflateRaw(packed);
+      else throw new Error(`Compresión ZIP ${method} no compatible en ${name}.`);
+      if (data.length !== uncompSize) throw new Error(`Tamaño incorrecto al extraer ${name}.`);
+      if (crc32(data) !== expectedCrc) throw new Error(`La verificación CRC falló en ${name}.`);
+      entries.push({ name, data, originalSize: uncompSize });
+    }
+    return entries;
+  }
+
+  function decodeZipName(bytes) {
+    try { return new TextDecoder('utf-8', { fatal: true }).decode(bytes); }
+    catch {
+      let result = '';
+      for (const b of bytes) result += String.fromCharCode(b);
+      return result;
+    }
+  }
+
+  const crcTable = (() => {
+    const table = new Uint32Array(256);
+    for (let n = 0; n < 256; n++) {
+      let c = n;
+      for (let k = 0; k < 8; k++) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+      table[n] = c >>> 0;
+    }
+    return table;
+  })();
+
+  function crc32(bytes) {
+    let c = 0xffffffff;
+    for (let i = 0; i < bytes.length; i++) c = crcTable[(c ^ bytes[i]) & 0xff] ^ (c >>> 8);
+    return (c ^ 0xffffffff) >>> 0;
+  }
+
+  function dosDateTime(date = new Date()) {
+    const year = Math.max(1980, date.getFullYear());
+    const time = (date.getHours() << 11) | (date.getMinutes() << 5) | Math.floor(date.getSeconds() / 2);
+    const day = ((year - 1980) << 9) | ((date.getMonth() + 1) << 5) | date.getDate();
+    return { time, day };
+  }
+
+  function joinBytes(parts) {
+    const total = parts.reduce((n, p) => n + p.length, 0);
+    const out = new Uint8Array(total);
+    let offset = 0;
+    for (const part of parts) { out.set(part, offset); offset += part.length; }
+    return out;
+  }
+
+  async function writeZip(entries) {
+    const localParts = [];
+    const centralParts = [];
+    let localOffset = 0;
+    const dt = dosDateTime();
+    for (const entry of entries) {
+      const nameBytes = encoder.encode(entry.name);
+      if (nameBytes.length > 65535) throw new Error('Nombre de archivo demasiado largo.');
+      if (entry.data.length > 0xffffffff) throw new Error('Un archivo supera el límite ZIP clásico de 4 GB.');
+      let packed = await deflateRaw(entry.data);
+      let method = 8;
+      if (!packed || packed.length >= entry.data.length) { packed = entry.data; method = 0; }
+      if (packed.length > 0xffffffff) throw new Error('Un archivo comprimido supera el límite ZIP clásico.');
+      const crc = crc32(entry.data);
+      const local = new Uint8Array(30 + nameBytes.length + packed.length);
+      const lv = new DataView(local.buffer);
+      lv.setUint32(0, 0x04034b50, true);
+      lv.setUint16(4, 20, true);
+      lv.setUint16(6, 0x0800, true);
+      lv.setUint16(8, method, true);
+      lv.setUint16(10, dt.time, true);
+      lv.setUint16(12, dt.day, true);
+      lv.setUint32(14, crc, true);
+      lv.setUint32(18, packed.length, true);
+      lv.setUint32(22, entry.data.length, true);
+      lv.setUint16(26, nameBytes.length, true);
+      lv.setUint16(28, 0, true);
+      local.set(nameBytes, 30);
+      local.set(packed, 30 + nameBytes.length);
+      localParts.push(local);
+
+      const central = new Uint8Array(46 + nameBytes.length);
+      const cv = new DataView(central.buffer);
+      cv.setUint32(0, 0x02014b50, true);
+      cv.setUint16(4, 0x0314, true);
+      cv.setUint16(6, 20, true);
+      cv.setUint16(8, 0x0800, true);
+      cv.setUint16(10, method, true);
+      cv.setUint16(12, dt.time, true);
+      cv.setUint16(14, dt.day, true);
+      cv.setUint32(16, crc, true);
+      cv.setUint32(20, packed.length, true);
+      cv.setUint32(24, entry.data.length, true);
+      cv.setUint16(28, nameBytes.length, true);
+      cv.setUint16(30, 0, true);
+      cv.setUint16(32, 0, true);
+      cv.setUint16(34, 0, true);
+      cv.setUint16(36, 0, true);
+      cv.setUint32(38, 0, true);
+      cv.setUint32(42, localOffset, true);
+      central.set(nameBytes, 46);
+      centralParts.push(central);
+      localOffset += local.length;
+      if (localOffset > 0xffffffff) throw new Error('El ZIP generado supera el límite clásico.');
+    }
+    const centralBytes = joinBytes(centralParts);
+    const localBytes = joinBytes(localParts);
+    if (entries.length > 65535 || centralBytes.length > 0xffffffff) throw new Error('Demasiados archivos para ZIP clásico.');
+    const end = new Uint8Array(22);
+    const ev = new DataView(end.buffer);
+    ev.setUint32(0, 0x06054b50, true);
+    ev.setUint16(4, 0, true); ev.setUint16(6, 0, true);
+    ev.setUint16(8, entries.length, true); ev.setUint16(10, entries.length, true);
+    ev.setUint32(12, centralBytes.length, true); ev.setUint32(16, localBytes.length, true);
+    ev.setUint16(20, 0, true);
+    return joinBytes([localBytes, centralBytes, end]);
+  }
+
+  function extractImages(bytes) {
+    const images = [];
+    const signature = [137,80,78,71,13,10,26,10];
+    for (let i = 0; i <= bytes.length - 8; i++) {
+      let ok = true;
+      for (let j = 0; j < 8; j++) if (bytes[i + j] !== signature[j]) { ok = false; break; }
+      if (!ok) continue;
+      let p = i + 8;
+      let ended = false;
+      while (p + 12 <= bytes.length) {
+        const len = (bytes[p] * 0x1000000) + (bytes[p+1] << 16) + (bytes[p+2] << 8) + bytes[p+3];
+        const type = String.fromCharCode(bytes[p+4], bytes[p+5], bytes[p+6], bytes[p+7]);
+        if (len > bytes.length || p + 12 + len > bytes.length) break;
+        p += 12 + len;
+        if (type === 'IEND') { ended = true; break; }
+      }
+      if (ended) {
+        const width = (bytes[i+16] * 0x1000000) + (bytes[i+17] << 16) + (bytes[i+18] << 8) + bytes[i+19];
+        const height = (bytes[i+20] * 0x1000000) + (bytes[i+21] << 16) + (bytes[i+22] << 8) + bytes[i+23];
+        images.push({ type: 'image/png', data: bytes.slice(i, p), offset: i, width, height });
+        i = p - 1;
+      }
+    }
+    return images;
+  }
+
+  function getSceneHeader(bytes) {
+    if (!bytes || bytes.length < 8) return null;
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    return { slot: view.getUint32(0, true), count: view.getUint32(4, true) };
+  }
+
+  function revokeSceneUrls() {
+    if (carouselTimer) clearInterval(carouselTimer);
+    carouselTimer = null;
+    for (const url of sceneUrls) URL.revokeObjectURL(url);
+    sceneUrls = [];
+    sceneImages = [];
+    currentSlide = 0;
+  }
+
+  function findRelatedEntry(entries, prefix, slot, directory) {
+    return entries.find(e => sameDirectory(e.name, directory) && knownSlotName(e.name) === String(slot) && baseName(e.name).startsWith(prefix)) || null;
+  }
+
+  function getRelatedEntries(entries = currentEntries()) {
+    const target = entries.find(e => e.name === targetPath);
+    const dir = target ? target.name : (initialTargetPath || '');
+    const list = entries.filter(e => (e.name === targetPath) || (mapSlot !== null && sameDirectory(e.name, dir) && knownSlotName(e.name) === String(mapSlot)));
+    return list;
+  }
+
+  function currentEntries() { return workingEntries.length ? workingEntries : originalEntries; }
+
+  function updateSelectionData() {
+    const entries = currentEntries();
+    const target = entries.find(e => e.name === targetPath) || null;
+    const targetSlot = target ? matchSlotName(target.name, 'bytes') : mapSlot;
+    const dir = target ? target.name : (initialTargetPath || '');
+    if (sourceKind === 'zip' && target && mapSlot === null) mapSlot = targetSlot;
+    if (sourceKind === 'zip' && target) {
+      const meta = entries.find(e => sameDirectory(e.name, dir) && matchSlotName(e.name, 'meta') === String(mapSlot));
+      const scene = entries.find(e => sameDirectory(e.name, dir) && sceneSlotName(e.name) === String(mapSlot));
+      targetMetaPath = meta?.name || null;
+      scenePath = scene?.name || null;
+      metaInfo = meta ? parseMeta(meta.data, meta.name) : null;
+    }
+    if (sourceKind === 'bytes') {
+      targetMetaPath = null; scenePath = null; metaInfo = null;
+    }
+    updateSceneImages();
+  }
+
+  function updateSceneImages() {
+    revokeSceneUrls();
+    const entries = currentEntries();
+    const entry = entries.find(e => e.name === scenePath);
+    if (!entry) { sceneSourceSize = 0; return; }
+    sceneSourceSize = entry.data.length;
+    sceneImages = extractImages(entry.data);
+  }
+
+  function addSectionTitle(container, text) {
+    const el = document.createElement('div');
+    el.className = 'info-section-title';
+    el.textContent = text;
+    container.append(el);
+    return el;
+  }
+
+  function addInfoRow(container, label, value, mono = false) {
+    if (value === null || value === undefined || value === '') return;
+    const row = document.createElement('div'); row.className = 'info-row';
+    const l = document.createElement('div'); l.className = 'info-row-label'; l.textContent = label;
+    const v = document.createElement('div'); v.className = `info-row-value${mono ? ' mono' : ''}`; v.textContent = value;
+    row.append(l, v); container.append(row);
+  }
+
+  function addResult(container, message, type = 'success') {
+    const row = document.createElement('div'); row.className = `result-item${type === 'warning' ? ' warn' : type === 'error' ? ' error' : ''}`;
+    const icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = type === 'error' ? '!' : type === 'warning' ? '·' : '✓';
+    const text = document.createElement('span'); text.textContent = message;
+    row.append(icon, text); container.append(row);
+  }
+
+  function formatModified(date) {
+    if (!date || Number.isNaN(date.getTime())) return null;
+    return new Intl.DateTimeFormat('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(date);
+  }
+
+  function getIntegrity(entries, target, info, dataUid, sceneEntry, sceneHdr, sceneImgs, slot) {
+    if (sourceKind === 'bytes') return { label: 'Archivo individual', kind: 'neutral' };
+    const dir = target ? target.name : '';
+    const required = [
+      `ProjectData_slot_${mapSlot}.bytes`,
+      `ProjectData_slot_${mapSlot}.meta`,
+      `ProjectEditRecord_slot_${mapSlot}.meta`,
+      `ProjectEditRecord_slot_${mapSlot}.meta.json`,
+      `SceneReview_${mapSlot}.bytes`,
+      `UserLevelData_${mapSlot}.bytes`
+    ];
+    const names = new Set(entries.filter(e => sameDirectory(e.name, dir)).map(e => baseName(e.name).toLowerCase()));
+    const complete = required.every(n => names.has(n.toLowerCase()));
+    const metaUid = info?.uid || null;
+    const uidOk = dataUid !== null && metaUid !== null && dataUid === metaUid;
+    const sceneOk = sceneEntry && sceneHdr && sceneHdr.slot === Number(mapSlot) && sceneImgs.length === sceneHdr.count && sceneImgs.length > 0;
+    const targetWasRenamedAlone = target && mapSlot !== null && matchSlotName(target.name, 'bytes') !== String(mapSlot);
+    if (targetWasRenamedAlone) return { label: 'Actualización parcial', kind: 'warning' };
+    return complete && uidOk && sceneOk ? { label: 'Íntegro', kind: 'success' } : { label: complete ? 'Revisar datos' : 'Archivos incompletos', kind: 'warning' };
+  }
+
+  function renderInventory(container, entries) {
+    if (!entries.length) return;
+    addSectionTitle(container, 'ARCHIVOS DEL MAPA');
+    const card = document.createElement('div'); card.className = 'map-files-card';
+    const descriptions = [
+      [/^ProjectData_slot_\d+\.bytes$/i, 'Datos del mapa'],
+      [/^ProjectData_slot_\d+\.meta$/i, 'Información y huellas de verificación'],
+      [/^ProjectEditRecord_slot_\d+\.meta(?:\.json)?$/i, 'Registro de edición'],
+      [/^SceneReview_\d+\.bytes$/i, 'Portada y vistas'],
+      [/^UserLevelData_\d+\.bytes$/i, 'Datos del nivel']
+    ];
+    entries.forEach(entry => {
+      const row = document.createElement('div'); row.className = 'map-file-row';
+      const left = document.createElement('div'); left.className = 'map-file-name-wrap';
+      const name = document.createElement('div'); name.className = 'map-file-name'; name.textContent = baseName(entry.name);
+      const description = document.createElement('div'); description.className = 'map-file-description';
+      const rule = descriptions.find(([re]) => re.test(baseName(entry.name)));
+      description.textContent = rule ? rule[1] : 'Archivo incluido';
+      left.append(name, description);
+      const size = document.createElement('div'); size.className = 'map-file-size'; size.textContent = formatBytes(entry.data.length);
+      row.append(left, size); card.append(row);
+    });
+    container.append(card);
+  }
+
+  function updateSummary(renderToolPanel = true) {
+    const entries = currentEntries();
+    const target = entries.find(e => e.name === targetPath) || entries.find(e => matchSlotName(e.name, 'bytes')) || null;
+    const metaEntry = entries.find(e => e.name === targetMetaPath) || null;
+    const info = metaEntry ? parseMeta(metaEntry.data, metaEntry.name) : metaInfo;
+    const metaUid = info?.uid || null;
+    const dataUidInfo = target ? getProjectDataUid(target.data) : null;
+    const dataUid = dataUidInfo ? dataUidInfo.value.toString() : null;
+    const currentSlot = target ? matchSlotName(target.name, 'bytes') : mapSlot;
+    const related = getRelatedEntries(entries);
+    const totalSize = related.reduce((sum, e) => sum + e.data.length, 0);
+    const sceneEntry = scenePath ? entries.find(e => e.name === scenePath) : null;
+    const sceneHdr = sceneEntry ? getSceneHeader(sceneEntry.data) : null;
+    const integrity = getIntegrity(related, target, info, dataUid, sceneEntry, sceneHdr, sceneImages, currentSlot);
+
+    mapPanel.replaceChildren();
+    mapSource.textContent = sourceKind === 'bytes' ? 'ARCHIVO INDIVIDUAL' : `ZIP · ${related.length} ARCHIVOS`;
+
+    if (sceneImages.length) {
+      const preview = document.createElement('div'); preview.className = 'map-cover';
+      const carousel = document.createElement('div'); carousel.className = 'carousel'; carousel.id = 'sceneCarousel';
+      preview.append(carousel);
+      const caption = document.createElement('div'); caption.className = 'carousel-caption full-caption'; caption.id = 'sceneCaption';
+      preview.append(caption);
+      mapPanel.append(preview);
+      renderCarousel();
+    }
+
+    const title = document.createElement('h3'); title.className = 'map-title';
+    title.textContent = info?.name || (target ? baseName(target.name) : 'Información del mapa');
+    mapPanel.append(title);
+
+    const badges = document.createElement('div'); badges.className = 'map-status-row';
+    const status = document.createElement('span'); status.className = `map-status ${integrity.kind}`; status.textContent = integrity.label;
+    badges.append(status);
+    if (currentSlot !== null && currentSlot !== undefined) {
+      const slot = document.createElement('span'); slot.className = 'slot-status'; slot.textContent = `Slot ${currentSlot}`; badges.append(slot);
+    }
+    mapPanel.append(badges);
+
+    if (info?.description) {
+      const desc = document.createElement('p'); desc.className = 'map-description'; desc.textContent = info.description; mapPanel.append(desc);
+    }
+
+    addSectionTitle(mapPanel, 'INFORMACIÓN');
+    const infoCard = document.createElement('div'); infoCard.className = 'map-info-card';
+    addInfoRow(infoCard, 'UID', dataUid || metaUid, true);
+    if (info?.date) addInfoRow(infoCard, 'Modificado', formatModified(info.date));
+    if (related.length) addInfoRow(infoCard, 'Tamaño total', formatBytes(totalSize));
+    if (infoCard.children.length) mapPanel.append(infoCard);
+
+    if (related.length) renderInventory(mapPanel, related);
+
+    if (renderToolPanel) renderTools(target, currentSlot, dataUid, Boolean(metaEntry));
+  }
+
+  function getImageCaption(index) {
+    const img = sceneImages[index];
+    if (!img) return '';
+    const dims = img.width && img.height ? `${img.width}×${img.height}` : '';
+    const label = index === 0 ? 'Portada' : `Vista ${index + 1}`;
+    const size = sceneSourceSize ? `SceneReview ${formatBytes(sceneSourceSize)}` : formatBytes(img.data.length);
+    return [label, 'PNG', dims, `desplazamiento ${img.offset}`, size].filter(Boolean).join(' · ');
+  }
+
+  function renderCarousel() {
+    const carousel = $('sceneCarousel');
+    if (!carousel || !sceneImages.length) return;
+    carousel.replaceChildren();
+    sceneUrls.forEach(url => URL.revokeObjectURL(url));
+    sceneUrls = sceneImages.map(img => URL.createObjectURL(new Blob([img.data], { type: img.type })));
+    const image = document.createElement('img');
+    image.className = 'current'; image.src = sceneUrls[currentSlide];
+    image.alt = `Vista SceneReview ${currentSlide + 1} de ${sceneImages.length}`;
+    carousel.append(image);
+    const caption = $('sceneCaption');
+    if (caption) caption.textContent = getImageCaption(currentSlide);
+    if (carouselTimer) { clearInterval(carouselTimer); carouselTimer = null; }
+    const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (sceneImages.length > 1 && !reduced) startCarousel();
+  }
+
+  function updateSlideLabels() {
+    const caption = $('sceneCaption');
+    if (caption) caption.textContent = getImageCaption(currentSlide);
+  }
+
+  function showSlide(nextIndex, animate = true) {
+    if (!sceneImages.length || nextIndex === currentSlide) return;
+    const carousel = $('sceneCarousel');
+    if (!carousel) return;
+    currentSlide = nextIndex;
+    const outgoing = carousel.querySelector('img');
+    const incoming = document.createElement('img');
+    incoming.src = sceneUrls[currentSlide];
+    incoming.alt = `Vista SceneReview ${currentSlide + 1} de ${sceneImages.length}`;
+    incoming.className = animate ? 'incoming' : 'current';
+    carousel.append(incoming);
+    const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (animate && !reduced && outgoing) {
+      requestAnimationFrame(() => {
+        incoming.style.transition = 'transform .62s cubic-bezier(.22,.72,.2,1)';
+        outgoing.style.transition = 'transform .62s cubic-bezier(.22,.72,.2,1)';
+        incoming.style.transform = 'translateX(0)';
+        outgoing.style.transform = 'translateX(100%)';
+      });
+      setTimeout(() => { if (outgoing.isConnected) outgoing.remove(); incoming.className = 'current'; incoming.style.transition = ''; incoming.style.transform = ''; }, 660);
+    } else {
+      if (outgoing) outgoing.remove();
+      incoming.className = 'current'; incoming.style.transform = '';
+    }
+    updateSlideLabels();
+  }
+
+  function startCarousel() {
+    if (carouselTimer) clearInterval(carouselTimer);
+    if (sceneImages.length < 2) return;
+    carouselTimer = setInterval(() => showSlide((currentSlide + 1) % sceneImages.length, true), 4000);
+  }
+
+  function addChoice(container, name, value, title, description, checked = false, disabled = false) {
+    const label = document.createElement('label'); label.className = `choice${disabled ? ' disabled' : ''}`;
+    const input = document.createElement('input'); input.type = 'radio'; input.name = name; input.value = value; input.checked = checked; input.disabled = disabled;
+    const wrap = document.createElement('span');
+    const strong = document.createElement('strong'); strong.textContent = title;
+    const small = document.createElement('small'); small.textContent = description;
+    wrap.append(strong, small); label.append(input, wrap); container.append(label);
+    return input;
+  }
+
+  function renderTools(target, slot, uid, hasMeta) {
+    toolsBody.replaceChildren();
+    if (!target) {
+      const state = document.createElement('div'); state.className = 'empty-state';
+      const strong = document.createElement('strong'); strong.textContent = 'No se encontró ProjectData_slot_n.bytes';
+      const line = document.createElement('div'); line.textContent = 'Para cambiar UID o slot, el ZIP debe incluir el archivo ProjectData_slot_n.bytes.';
+      state.append(strong, line); toolsBody.append(state); return;
+    }
+
+    const grid = document.createElement('div'); grid.className = 'tools-grid';
+    const uidSection = document.createElement('div'); uidSection.className = 'tool-section';
+    const heading = document.createElement('h3'); heading.textContent = 'Modificar UID';
+    const intro = document.createElement('p'); intro.textContent = sourceKind === 'bytes'
+      ? 'El cambio se aplica únicamente al ProjectData_slot_n.bytes que cargaste.'
+      : 'El UID se identifica como campo 7 del ProjectData. En el ZIP también existe como campo 49 del archivo META.';
+    uidSection.append(heading, intro);
+    const choices = document.createElement('div'); choices.className = 'choices';
+    const uidExists = uid !== null;
+    addChoice(choices, 'uidAction', 'none', 'Sin cambio de UID', 'Conservar el UID actual.', true, false);
+    addChoice(choices, 'uidAction', 'change', 'Cambiar UID', 'Reemplazar el valor del campo UID identificado.', false, !uidExists);
+    addChoice(choices, 'uidAction', 'remove', 'Neutralizar UID', 'Reemplaza el valor del UID por 0; no elimina el campo de la estructura.', false, !uidExists);
+    uidSection.append(choices);
+
+    const uidWrap = document.createElement('div'); uidWrap.className = 'uid-input-wrap';
+    const uidLabel = document.createElement('label'); uidLabel.className = 'field-label'; uidLabel.setAttribute('for', 'newUid'); uidLabel.textContent = 'Nuevo UID';
+    const uidInput = document.createElement('input'); uidInput.id = 'newUid'; uidInput.className = 'text-input'; uidInput.type = 'text'; uidInput.inputMode = 'numeric'; uidInput.placeholder = 'Ingresá el nuevo UID'; uidInput.disabled = true; uidInput.autocomplete = 'off';
+    const uidHelp = document.createElement('div'); uidHelp.className = 'inline-help'; uidHelp.textContent = uidExists ? `UID detectado: ${uid}` : 'No se encontró un campo UID verificable en este ProjectData.';
+    uidWrap.append(uidLabel, uidInput, uidHelp); uidSection.append(uidWrap);
+
+    const slotSection = document.createElement('div'); slotSection.className = 'tool-section slot-box';
+    const slotHeading = document.createElement('h3'); slotHeading.textContent = 'Cambiar slot';
+    const slotIntro = document.createElement('p');
+    slotIntro.textContent = sourceKind === 'bytes'
+      ? 'Opcional. Si lo dejás vacío, se conserva el slot actual. En un archivo individual solo cambia el nombre del archivo dentro del ZIP preparado.'
+      : 'Opcional. Si lo dejás vacío, se conserva el slot actual. Si lo completás, se actualizan los nombres relacionados y el encabezado de SceneReview.';
+    const slotLabel = document.createElement('label'); slotLabel.className = 'field-label'; slotLabel.setAttribute('for', 'newSlot'); slotLabel.textContent = `Slot actual: ${slot ?? 'no detectado'}`;
+    const slotInput = document.createElement('input'); slotInput.id = 'newSlot'; slotInput.className = 'text-input'; slotInput.type = 'text'; slotInput.inputMode = 'numeric'; slotInput.maxLength = 10; slotInput.placeholder = 'Nuevo slot'; slotInput.autocomplete = 'off';
+    slotSection.append(slotHeading, slotIntro, slotLabel, slotInput);
+    grid.append(uidSection, slotSection); toolsBody.append(grid);
+
+    const confirmHint = document.createElement('div'); confirmHint.className = 'action-explain';
+    confirmHint.textContent = sourceKind === 'zip'
+      ? '(Aplicar cambios) vas a confirmar si se modifican todos los archivos relacionados o solamente ProjectData_slot_n.bytes. La opción predeterminada es todos.'
+      : 'Aplicar cambios prepara el archivo ZIP con las modificaciones seleccionadas.';
+    toolsBody.append(confirmHint);
+
+    const actions = document.createElement('div'); actions.className = 'actions';
+    const apply = document.createElement('button'); apply.type = 'button'; apply.className = 'button primary'; apply.textContent = 'Aplicar cambios';
+    actions.append(apply); toolsBody.append(actions);
+
+    const resultArea = document.createElement('div'); resultArea.className = 'result-area';
+    const fileHead = document.createElement('div'); fileHead.className = 'result-file-head';
+    const fileIcon = document.createElement('div'); fileIcon.className = 'result-file-icon'; fileIcon.textContent = 'ZIP';
+    const fileMain = document.createElement('div'); fileMain.className = 'result-file-main';
+    const fileName = document.createElement('div'); fileName.className = 'result-file-name'; fileName.textContent = 'Archivo preparado';
+    const fileSize = document.createElement('div'); fileSize.className = 'result-file-size';
+    fileMain.append(fileName, fileSize);
+    const menuWrap = document.createElement('div'); menuWrap.className = 'result-menu-wrap';
+    const menuButton = document.createElement('button'); menuButton.type = 'button'; menuButton.className = 'result-menu-button'; menuButton.textContent = '⋮'; menuButton.setAttribute('aria-label','Más opciones'); menuButton.setAttribute('aria-expanded','false');
+    const menu = document.createElement('div'); menu.className = 'result-menu'; menu.hidden = true;
+    const save = document.createElement('button'); save.type = 'button'; save.textContent = 'Descargar';
+    const share = document.createElement('button'); share.type = 'button'; share.textContent = 'Compartir';
+    menu.append(save, share); menuWrap.append(menuButton, menu);
+    fileHead.append(fileIcon, fileMain, menuWrap);
+    const changes = document.createElement('div'); changes.className = 'result-changes';
+    const resultHeading = document.createElement('h3'); resultHeading.textContent = 'Cambios aplicados';
+    const resultList = document.createElement('div'); resultList.className = 'result-list';
+    changes.append(resultHeading, resultList); resultArea.append(fileHead, changes); toolsBody.append(resultArea);
+
+    menuButton.addEventListener('click', () => { menu.hidden = !menu.hidden; menuButton.setAttribute('aria-expanded', String(!menu.hidden)); });
+    document.addEventListener('click', e => { if (!menuWrap.contains(e.target)) { menu.hidden = true; menuButton.setAttribute('aria-expanded','false'); } });
+
+    choices.querySelectorAll('input[name="uidAction"]').forEach(r => r.addEventListener('change', () => {
+      uidInput.disabled = r.value !== 'change' || !r.checked;
+      if (r.checked && r.value === 'change') uidInput.focus();
+    }));
+
+    const ui = { uidInput, slotInput, resultList, resultArea, fileName, fileSize, apply, choices, save, share, menu, menuButton };
+    const invalidateStaged = () => {
+      if (!applied && !preparedZipBlob) return;
+      workingEntries = cloneEntries(originalEntries);
+      targetPath = initialTargetPath;
+      mapSlot = targetPath ? matchSlotName(targetPath, 'bytes') : mapSlot;
+      applied = false; appliedMessages = []; preparedZipBlob = null;
+      resultList.replaceChildren(); resultArea.classList.remove('show'); menu.hidden = true;
+      updateSelectionData(); updateSummary(false);
+    };
+    uidInput.addEventListener('input', invalidateStaged);
+    slotInput.addEventListener('input', invalidateStaged);
+    choices.querySelectorAll('input[name="uidAction"]').forEach(r => r.addEventListener('change', invalidateStaged));
+    apply.addEventListener('click', () => {
+      const uidAction = getUidAction();
+      const newUid = uidInput.value.trim();
+      const newSlot = slotInput.value.trim();
+      if (uidAction === 'change' && !/^\d{1,20}$/.test(newUid)) { showToast('Ingresá un UID numérico válido.', 'error'); uidInput.focus(); return; }
+      if (newSlot && !/^\d{1,10}$/.test(newSlot)) { showToast('El slot debe contener entre 1 y 10 cifras.', 'error'); slotInput.focus(); return; }
+      if (newSlot && BigInt(newSlot) > 4294967295n) { showToast('El slot supera el rango admitido por el encabezado SceneReview.', 'error'); return; }
+      if (sourceKind === 'zip') showScopeConfirmation(ui);
+      else runApplyAndPrepare(ui, 'project');
+    });
+    save.addEventListener('click', () => savePreparedZip());
+    share.addEventListener('click', () => sharePreparedZip());
+    if (appliedMessages.length) appliedMessages.forEach(m => addResult(resultList, m));
+    if (preparedZipBlob) resultArea.classList.add('show');
+  }
+
+  function getUidAction() {
+    const radio = document.querySelector('input[name="uidAction"]:checked');
+    return radio ? radio.value : 'none';
+  }
+
+  function showScopeConfirmation(ui) {
+    const existing = $('scopeDialog');
+    if (existing) existing.remove();
+    const overlay = document.createElement('div'); overlay.id = 'scopeDialog'; overlay.className = 'dialog-backdrop';
+    const dialog = document.createElement('div'); dialog.className = 'scope-dialog'; dialog.setAttribute('role', 'dialog'); dialog.setAttribute('aria-modal', 'true');
+    const title = document.createElement('h3'); title.textContent = '¿Dónde aplico los cambios?';
+    const body = document.createElement('p'); body.textContent = 'El ZIP contiene más archivos del mapa. ¿Querés aplicar los cambios a todos los archivos relacionados o solamente a ProjectData_slot_n.bytes?';
+    const all = document.createElement('button'); all.type = 'button'; all.className = 'button primary'; all.textContent = 'Todos los archivos del mapa';
+    const only = document.createElement('button'); only.type = 'button'; only.className = 'button'; only.textContent = 'Solo ProjectData_slot_n.bytes';
+    const cancel = document.createElement('button'); cancel.type = 'button'; cancel.className = 'button subtle'; cancel.textContent = 'Cancelar';
+    dialog.append(title, body, all, only, cancel); overlay.append(dialog); document.body.append(overlay);
+    const close = () => overlay.remove();
+    all.addEventListener('click', () => { close(); runApplyAndPrepare(ui, 'all'); });
+    only.addEventListener('click', () => { close(); runApplyAndPrepare(ui, 'project'); });
+    cancel.addEventListener('click', close);
+    overlay.addEventListener('click', e => { if (e.target === overlay) close(); });
+  }
+
+  async function runApplyAndPrepare(ui, scope) {
+    const layer = document.createElement('div'); layer.className = 'processing-layer'; layer.setAttribute('role','status');
+    const card = document.createElement('div'); card.className = 'processing-card';
+    const spinner = document.createElement('div'); spinner.className = 'processing-spinner';
+    const title = document.createElement('strong'); title.textContent = 'Aplicando cambios';
+    const detail = document.createElement('span'); detail.textContent = 'Analizando y preparando el archivo…';
+    card.append(spinner, title, detail); layer.append(card); document.body.append(layer);
+    ui.apply.disabled = true;
+    try {
+      await new Promise(resolve => setTimeout(resolve, 180));
+      const ok = applyOperations(ui, scope);
+      if (!ok) return;
+      title.textContent = 'Preparando archivo';
+      await new Promise(resolve => setTimeout(resolve, 180));
+      await prepareZipResult(ui);
+    } catch (err) {
+      showToast(`No se pudo preparar el archivo: ${err.message}`, 'error');
+    } finally {
+      layer.remove(); ui.apply.disabled = false;
+    }
+  }
+
+  function renameSlotInName(name, oldSlot, newSlot) {
+    const dir = directoryName(name);
+    const b = baseName(name);
+    const oldN = String(oldSlot);
+    const patterns = [
+      [/^ProjectData_slot_(\d+)\.bytes$/i, `ProjectData_slot_${newSlot}.bytes`],
+      [/^ProjectData_slot_(\d+)\.meta$/i, `ProjectData_slot_${newSlot}.meta`],
+      [/^ProjectEditRecord_slot_(\d+)\.meta\.json$/i, `ProjectEditRecord_slot_${newSlot}.meta.json`],
+      [/^ProjectEditRecord_slot_(\d+)\.meta$/i, `ProjectEditRecord_slot_${newSlot}.meta`],
+      [/^SceneReview_(\d+)\.bytes$/i, `SceneReview_${newSlot}.bytes`],
+      [/^UserLevelData_(\d+)\.bytes$/i, `UserLevelData_${newSlot}.bytes`]
+    ];
+    for (const [re, replacement] of patterns) {
+      const m = b.match(re);
+      if (m && m[1] === oldN) return dir ? `${dir}/${replacement}` : replacement;
+    }
+    return name;
+  }
+
+  function findPair(entries, target, regex) {
+    return entries.find(e => sameDirectory(e.name, target.name) && regex.test(baseName(e.name))) || null;
+  }
+
+  function applyOperations(ui, scope) {
+    // Cada nueva aplicación parte del original: permite corregir o vaciar los campos y volver a aplicar.
+    targetPath = initialTargetPath;
+    mapSlot = targetPath ? matchSlotName(targetPath, 'bytes') : mapSlot;
+    const entries = cloneEntries(originalEntries);
+    const entryIndex = entries.findIndex(e => e.name === targetPath);
+    if (entryIndex < 0) { showToast('No se encontró ProjectData_slot_n.bytes en la copia de trabajo.', 'error'); return false; }
+    const targetEntry = entries[entryIndex];
+    const oldSlot = matchSlotName(targetEntry.name, 'bytes');
+    const newSlot = ui.slotInput.value.trim();
+    const uidAction = getUidAction();
+    const newUid = ui.uidInput.value.trim();
+    if (newSlot && newSlot === oldSlot) { showToast('El nuevo slot coincide con el actual.', 'error'); return false; }
+    if (uidAction === 'change') {
+      if (!/^\d{1,20}$/.test(newUid)) { showToast('Ingresá un UID numérico válido.', 'error'); return false; }
+      if (BigInt(newUid) > 18446744073709551615n) { showToast('El UID supera el máximo de 64 bits.', 'error'); return false; }
+    }
+
+    const messages = [];
+    const dataUidInfo = getProjectDataUid(targetEntry.data);
+    if (uidAction !== 'none' && !dataUidInfo) { showToast('No se encontró el campo UID 7 del ProjectData en la estructura esperada.', 'error'); return false; }
+
+    // UID en ProjectData: campo 7/wire 0, exacto y validado.
+    if (uidAction === 'change' || uidAction === 'remove') {
+      const oldUid = dataUidInfo.value.toString();
+      const valueToWrite = uidAction === 'remove' ? '0' : newUid;
+      if (oldUid === valueToWrite) { showToast('El UID nuevo coincide con el valor actual.', 'error'); return false; }
+      try { entries[entryIndex].data = replaceProtoVarint(entries[entryIndex].data, 7, BigInt(valueToWrite), dataUidInfo.value, true); }
+      catch (err) { showToast(err.message, 'error'); return false; }
+      messages.push(uidAction === 'remove' ? `UID neutralizado en ProjectData: ${oldUid} → 0.` : `UID cambiado en ProjectData: ${oldUid} → ${valueToWrite}.`);
+
+      if (scope === 'all' && sourceKind === 'zip') {
+        const metaEntry = entries.find(e => sameDirectory(e.name, targetEntry.name) && baseName(e.name) === `ProjectData_slot_${mapSlot}.meta`);
+        if (metaEntry) {
+          const metaUidInfo = getMetaUid(metaEntry.data);
+          if (!metaUidInfo || metaUidInfo.value !== dataUidInfo.value) {
+            showToast('El UID del META no coincide con el UID del ProjectData. Se cancelaron los cambios para evitar un ZIP inconsistente.', 'error'); return false;
+          }
+          try {
+            const idx = entries.findIndex(e => e.name === metaEntry.name);
+            entries[idx].data = replaceProtoVarint(entries[idx].data, 49, BigInt(valueToWrite), metaUidInfo.value, false);
+            messages.push(uidAction === 'remove' ? `UID neutralizado también en ${baseName(metaEntry.name)}.` : `UID actualizado también en ${baseName(metaEntry.name)}.`);
+          } catch (err) { showToast(err.message, 'error'); return false; }
+        } else {
+          messages.push('No se encontró el META asociado; solo se actualizó el UID del ProjectData.');
+        }
+      } else if (scope === 'project' && sourceKind === 'zip') {
+        messages.push('Se eligió modificar únicamente ProjectData_slot_n.bytes; el META conserva su UID original.');
+      }
+    }
+
+    // Slot: renombrar archivos asociados; SceneReview guarda el slot como uint32 LE en offset 0.
+    if (newSlot) {
+      if (scope === 'all' && sourceKind === 'zip') {
+        const scene = entries.find(e => sameDirectory(e.name, targetEntry.name) && sceneSlotName(e.name) === String(mapSlot));
+        if (scene) {
+          const header = getSceneHeader(scene.data);
+          if (!header || header.slot !== Number(oldSlot)) {
+            showToast(`El encabezado de ${baseName(scene.name)} no coincide con el slot ${oldSlot}. Se canceló el cambio.`, 'error'); return false;
+          }
+          const view = new DataView(scene.data.buffer, scene.data.byteOffset, scene.data.byteLength);
+          view.setUint32(0, Number(newSlot), true);
+          messages.push(`Slot interno de ${baseName(scene.name)} actualizado en el desplazamiento 0: ${oldSlot} → ${newSlot}.`);
+        }
+        const stagedNames = entries.map(e => sameDirectory(e.name, targetEntry.name) ? ({ ...e, name: renameSlotInName(e.name, mapSlot, newSlot) }) : ({ ...e }));
+        const names = stagedNames.map(e => e.name.toLowerCase());
+        if (new Set(names).size !== names.length) { showToast('El nuevo slot generaría nombres duplicados dentro del ZIP.', 'error'); return false; }
+        const renameCount = stagedNames.filter((e, i) => e.name !== entries[i].name).length;
+        if (!renameCount) { showToast('No se encontraron nombres de archivos asociados al slot seleccionado.', 'error'); return false; }
+        entries.forEach((e, i) => { e.name = stagedNames[i].name; });
+        messages.push(`Slot cambiado en ${renameCount} nombre(s) de archivo relacionado(s): ${oldSlot} → ${newSlot}.`);
+        mapSlot = String(newSlot);
+        targetPath = renameSlotInName(targetEntry.name, oldSlot, newSlot);
+        targetMetaPath = renameSlotInName(targetMetaPath || '', oldSlot, newSlot) || null;
+        scenePath = renameSlotInName(scenePath || '', oldSlot, newSlot) || null;
+      } else {
+        const oldName = entries[entryIndex].name;
+        const newName = renameSlotInName(oldName, oldSlot, newSlot);
+        if (entries.some((e, i) => i !== entryIndex && e.name.toLowerCase() === newName.toLowerCase())) {
+          showToast(`Ya existe ${baseName(newName)} en el archivo.`, 'error'); return false;
+        }
+        entries[entryIndex].name = newName;
+        targetPath = newName;
+        messages.push(`Slot del archivo cambiado por nombre: ${oldSlot} → ${newSlot}. No se alteraron otros archivos ni campos internos.`);
+      }
+    }
+
+    workingEntries = entries;
+    preparedZipBlob = null;
+    applied = true;
+    appliedMessages = messages;
+    ui.resultList.replaceChildren();
+    messages.forEach(m => addResult(ui.resultList, m));
+    if (scope === 'project' && sourceKind === 'zip') addResult(ui.resultList, 'Solo se modificó ProjectData_slot_n.bytes; los demás archivos y sus nombres se conservaron.', 'warning');
+    else addResult(ui.resultList, 'Los archivos no relacionados se conservaron sin cambios de contenido ni nombre.', 'success');
+    ui.resultArea.classList.remove('show');
+    updateSelectionData();
+    updateSummary(false);
+    showToast('Cambios aplicados.');
+    return true;
+  }
+
+  async function prepareZipResult(ui) {
+    try {
+      const entries = cloneEntries(currentEntries());
+      const bytes = await writeZip(entries);
+      preparedZipBlob = new Blob([bytes], { type: 'application/zip' });
+      const sourceBase = selectedFile ? selectedFile.name.replace(/\.(zip|bytes)$/i, '') : 'craftland';
+      preparedZipName = `${sourceBase}_resultado.zip`;
+      ui.fileName.textContent = preparedZipName;
+      ui.fileSize.textContent = `${formatBytes(preparedZipBlob.size)} · ZIP preparado`;
+      ui.resultArea.classList.add('show');
+      ui.menu.hidden = true;
+      ui.resultArea.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      showToast('Archivo preparado.');
+    } catch (err) { notice(`No se pudo preparar el ZIP: ${err.message}`, 'error'); throw err; }
+  }
+
+  function savePreparedZip() {
+    if (!preparedZipBlob) return;
+    downloadBlob(preparedZipBlob, preparedZipName, 'application/zip');
+    showToast('Se envió el ZIP a las descargas del navegador.');
+  }
+
+  async function sharePreparedZip() {
+    if (!preparedZipBlob) return;
+    try {
+      const file = new File([preparedZipBlob], preparedZipName, { type: 'application/zip' });
+      if (navigator.share && (!navigator.canShare || navigator.canShare({ files: [file] }))) {
+        await navigator.share({ files: [file], title: 'Archivo Craftland', text: 'ZIP preparado con Craftland Inspector.' });
+      } else {
+        savePreparedZip();
+        showToast('Este navegador no permite compartir archivos directamente. Se descargó el ZIP para adjuntarlo desde otra aplicación.', 'info');
+      }
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+      notice(`No se pudo abrir el menú para compartir: ${err.message}`, 'error');
+    }
+  }
+
+  function downloadBlob(data, filename, type) {
+    const blob = data instanceof Blob ? data : new Blob([data], { type });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = url; a.download = filename; a.style.display = 'none';
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+  }
+
+  function updateTargetSelection() {
+    const bytesFiles = originalEntries.filter(e => matchSlotName(e.name, 'bytes'));
+    targetSelect.replaceChildren();
+    bytesFiles.forEach(e => {
+      const op = document.createElement('option'); op.value = e.name; op.textContent = `${baseName(e.name)} · ${formatBytes(e.data.length)}`; targetSelect.append(op);
+    });
+    if (bytesFiles.length > 1) targetRow.classList.add('show'); else targetRow.classList.remove('show');
+    targetPath = bytesFiles[0]?.name || null;
+    initialTargetPath = targetPath;
+    mapSlot = targetPath ? matchSlotName(targetPath, 'bytes') : null;
+    targetSelect.value = targetPath || '';
+    targetSelect.disabled = false;
+  }
+
+  function onTargetChange() {
+    targetPath = targetSelect.value;
+    initialTargetPath = targetPath;
+    mapSlot = targetPath ? matchSlotName(targetPath, 'bytes') : null;
+    updateSelectionData();
+    updateSummary();
+  }
+
+  function renderInventoryForEmptyZip() {
+    mapPanel.replaceChildren();
+    mapSource.textContent = 'ZIP ANALIZADO';
+    const title = document.createElement('h3'); title.className = 'map-title'; title.textContent = 'Archivos del ZIP';
+    mapPanel.append(title);
+    const info = originalEntries.map(e => ({...e}));
+    renderInventory(mapPanel, info);
+  }
+
+  async function loadSelectedFile() {
+    if (!selectedFile) return;
+    clearNotice(); setBusy(true, 'Leyendo y analizando archivo…');
+    revokeSceneUrls();
+    originalEntries = []; workingEntries = []; targetPath = null; initialTargetPath = null; mapSlot = null;
+    targetMetaPath = null; scenePath = null; metaInfo = null; sourceKind = null; applied = false; appliedMessages = []; preparedZipBlob = null;
+    targetRow.classList.remove('show'); targetSelect.disabled = false;
+    try {
+      if (selectedFile.size > MAX_FILE_SIZE) throw new Error(`El archivo supera el límite de ${formatBytes(MAX_FILE_SIZE)}.`);
+      const bytes = new Uint8Array(await selectedFile.arrayBuffer());
+      if (/\.zip$/i.test(selectedFile.name)) {
+        originalEntries = await readZip(bytes);
+        if (!originalEntries.length) throw new Error('El ZIP no contiene archivos utilizables.');
+        sourceKind = 'zip';
+        workingEntries = cloneEntries(originalEntries);
+        updateTargetSelection();
+        if (targetPath) {
+          updateSelectionData();
+          updateSummary();
+          notice('ZIP analizado..', 'info');
+        } else {
+          const firstMeta = originalEntries.find(e => /^ProjectData_slot_\d+\.meta$/i.test(baseName(e.name)));
+          if (firstMeta) {
+            mapSlot = matchSlotName(firstMeta.name, 'meta'); targetMetaPath = firstMeta.name; metaInfo = parseMeta(firstMeta.data, firstMeta.name);
+          }
+          renderInventoryForEmptyZip();
+          toolsBody.innerHTML = '<div class="empty-state"><strong>Herramientas no disponibles</strong>El ZIP no incluye ProjectData_slot_n.bytes.</div>';
+          notice('Se abrió el ZIP, pero no se encontró ProjectData_slot_n.bytes. No se habilitaron cambios.', 'warning');
+        }
+      } else if (/\.bytes$/i.test(selectedFile.name)) {
+        if (!/^ProjectData_slot_\d+\.bytes$/i.test(baseName(selectedFile.name))) throw new Error('El archivo individual debe llamarse ProjectData_slot_n.bytes.');
+        sourceKind = 'bytes';
+        originalEntries = [{ name: baseName(selectedFile.name), data: bytes, originalSize: bytes.length }];
+        workingEntries = cloneEntries(originalEntries);
+        targetPath = originalEntries[0].name; initialTargetPath = targetPath; mapSlot = matchSlotName(targetPath, 'bytes');
+        updateSelectionData(); updateSummary();
+        notice('ProjectData individual cargado. El resultado se preparará dentro de un ZIP.', 'info');
+      } else {
+        throw new Error('Formato no admitido. Seleccioná un ZIP o un ProjectData_slot_n.bytes individual. No se aceptan archivos .meta individuales.');
+      }
+    } catch (err) {
+      revokeSceneUrls();
+      mapPanel.replaceChildren();
+      const empty = document.createElement('div'); empty.className = 'empty-state';
+      const strong = document.createElement('strong'); strong.textContent = 'No se pudo analizar el archivo';
+      const msg = document.createElement('div'); msg.textContent = err.message;
+      empty.append(strong, msg); mapPanel.append(empty);
+      toolsBody.innerHTML = '<div class="empty-state"><strong>Herramientas no disponibles</strong>Corregí el archivo seleccionado y volvé a cargarlo.</div>';
+      notice(err.message, 'error');
+    } finally { setBusy(false); }
+  }
+
+  chooseBtn.addEventListener('click', () => fileInput.click());
+  fileInput.addEventListener('change', () => {
+    selectedFile = fileInput.files && fileInput.files[0] ? fileInput.files[0] : null;
+    $('fileName').textContent = selectedFile ? selectedFile.name : 'Seleccioná un ZIP o un ProjectData .bytes';
+    $('fileHint').textContent = selectedFile ? `${formatBytes(selectedFile.size)} · Listo para analizar` : 'Podés cargar un ZIP completo o un ProjectData_slot_n.bytes individual.';
+    loadBtn.disabled = !selectedFile;
+    clearNotice();
+  });
+  loadBtn.addEventListener('click', loadSelectedFile);
+  targetSelect.addEventListener('change', onTargetChange);
+
+  dropzone.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fileInput.click(); } });
+  ['dragenter','dragover'].forEach(ev => dropzone.addEventListener(ev, e => { e.preventDefault(); dropzone.classList.add('drag'); }));
+  ['dragleave','drop'].forEach(ev => dropzone.addEventListener(ev, e => { e.preventDefault(); dropzone.classList.remove('drag'); }));
+  dropzone.addEventListener('drop', e => {
+    const f = e.dataTransfer?.files?.[0];
+    if (!f) return;
+    selectedFile = f;
+    try { fileInput.files = e.dataTransfer.files; } catch (_) {}
+    $('fileName').textContent = f.name; $('fileHint').textContent = `${formatBytes(f.size)} · Listo para analizar`;
+    loadBtn.disabled = false; clearNotice();
+  });
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && carouselTimer) { clearInterval(carouselTimer); carouselTimer = null; }
+    else if (!document.hidden && sceneImages.length > 1 && !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) && !carouselTimer) startCarousel();
+  });
+})();
+
+</script>
+</body>
+</html>
