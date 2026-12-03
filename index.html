@@ -429,8 +429,8 @@
                 <span class="upload-icon" aria-hidden="true">
                   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0L7 9m5-5 5 5"/><path d="M4 16.5v2A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5v-2"/></svg>
                 </span>
-                <span class="upload-copy"><strong id="fileName">Seleccioná un ZIP o un ProjectData .bytes</strong><span id="fileHint">Podés cargar un ZIP completo o un ProjectData_slot_n.bytes individual.</span></span>
-                <input id="fileInput" type="file" accept=".zip,.bytes,application/zip,application/octet-stream">
+                <span class="upload-copy"><strong id="fileName">Seleccioná un ZIP o un ProjectData .bytes</strong><span id="fileHint">Podés elegir o arrastrar un ZIP, un ProjectData_slot_n.bytes o varios archivos a la vez.</span></span>
+                <input id="fileInput" type="file" multiple>
               </label>
               <div class="load-actions">
                 <button class="button" type="button" id="chooseBtn">Elegir archivo</button>
@@ -509,6 +509,8 @@
   const encoder = new TextEncoder();
 
   let selectedFile = null;
+  let selectedFiles = [];
+  let selectionUsed = false;
   let sourceKind = null;
   let originalEntries = [];
   let workingEntries = [];
@@ -1239,7 +1241,7 @@
     const slotHeading = document.createElement('h3'); slotHeading.textContent = 'Cambiar slot';
     const slotIntro = document.createElement('p');
     slotIntro.textContent = sourceKind === 'bytes'
-      ? 'Opcional. Si lo dejás vacío, se conserva el slot actual. En un archivo individual solo cambia el nombre del archivo dentro del ZIP preparado.'
+      ? 'Opcional. Si lo dejás vacío, se conserva el slot actual. En un archivo individual solo cambia el nombre del archivo.'
       : 'Opcional. Si lo dejás vacío, se conserva el slot actual. Si lo completás, se actualizan los nombres relacionados y el encabezado de SceneReview.';
     const slotLabel = document.createElement('label'); slotLabel.className = 'field-label'; slotLabel.setAttribute('for', 'newSlot'); slotLabel.textContent = `Slot actual: ${slot ?? 'no detectado'}`;
     const slotInput = document.createElement('input'); slotInput.id = 'newSlot'; slotInput.className = 'text-input'; slotInput.type = 'text'; slotInput.inputMode = 'numeric'; slotInput.maxLength = 10; slotInput.placeholder = 'Nuevo slot'; slotInput.autocomplete = 'off';
@@ -1249,7 +1251,7 @@
     const confirmHint = document.createElement('div'); confirmHint.className = 'action-explain';
     confirmHint.textContent = sourceKind === 'zip'
       ? '(Aplicar cambios) vas a confirmar si se modifican todos los archivos relacionados o solamente ProjectData_slot_n.bytes. La opción predeterminada es todos.'
-      : 'Aplicar cambios prepara el archivo ZIP con las modificaciones seleccionadas.';
+      : 'Aplicar cambios prepara el archivo con las modificaciones seleccionadas.';
     toolsBody.append(confirmHint);
 
     const actions = document.createElement('div'); actions.className = 'actions';
@@ -1483,13 +1485,21 @@
   async function prepareZipResult(ui) {
     try {
       const entries = cloneEntries(currentEntries());
-      const bytes = await writeZip(entries);
-      preparedZipBlob = new Blob([bytes], { type: 'application/zip' });
-      const sourceBase = selectedFile ? selectedFile.name.replace(/\.(zip|bytes)$/i, '') : 'craftland';
-      preparedZipName = `${sourceBase}_resultado.zip`;
+      const single = sourceKind === 'bytes' && entries.length === 1;
+      const icon = ui.resultArea.querySelector('.result-file-icon');
+      if (single) {
+        preparedZipBlob = new Blob([entries[0].data], { type: 'application/octet-stream' });
+        preparedZipName = baseName(entries[0].name);
+      } else {
+        const bytes = await writeZip(entries);
+        preparedZipBlob = new Blob([bytes], { type: 'application/zip' });
+        const sourceBase = selectedFiles.length === 1 && selectedFile ? selectedFile.name.replace(/\.(zip|bytes)$/i, '') : 'craftland';
+        preparedZipName = `${sourceBase}_resultado.zip`;
+      }
+      if (icon) icon.textContent = single ? 'BIN' : 'ZIP';
       zipDownloaded = false;
       ui.fileName.textContent = preparedZipName;
-      ui.fileSize.textContent = `${formatBytes(preparedZipBlob.size)} · ZIP preparado`;
+      ui.fileSize.textContent = `${formatBytes(preparedZipBlob.size)} · ${single ? 'archivo preparado' : 'ZIP preparado'}`;
       ui.resultArea.classList.add('show');
       ui.menu.hidden = true;
       ui.resultArea.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -1502,12 +1512,12 @@
     if (!preparedZipBlob) return;
     downloadBlob(preparedZipBlob, preparedZipName, 'application/zip');
     zipDownloaded = true;
-    showToast('Se envió el ZIP a las descargas del navegador.');
+    showToast('Se envió el archivo a las descargas del navegador.');
   }
 
   async function sharePreparedZip() {
     if (!preparedZipBlob) return;
-    const file = typeof File === 'function' ? new File([preparedZipBlob], preparedZipName, { type: 'application/zip' }) : null;
+    const file = typeof File === 'function' ? new File([preparedZipBlob], preparedZipName, { type: preparedZipBlob.type }) : null;
     const nativeShare = file && typeof navigator.share === 'function'
       && (typeof navigator.canShare !== 'function' || navigator.canShare({ files: [file] }));
     if (!nativeShare) { showShareSheet(); return; }
@@ -1515,7 +1525,7 @@
       await navigator.share({
         files: [file],
         title: 'Archivo Craftland',
-        text: 'ZIP preparado con Craftland Inspector.'
+        text: 'Archivo preparado con Craftland Inspector.'
       });
     } catch (err) {
       if (err && err.name === 'AbortError') return;
@@ -1528,14 +1538,14 @@
     if (existing) existing.remove();
     const overlay = document.createElement('div'); overlay.id = 'shareDialog'; overlay.className = 'dialog-backdrop';
     const dialog = document.createElement('div'); dialog.className = 'scope-dialog'; dialog.setAttribute('role', 'dialog'); dialog.setAttribute('aria-modal', 'true'); dialog.setAttribute('aria-labelledby', 'shareDialogTitle');
-    const title = document.createElement('h3'); title.id = 'shareDialogTitle'; title.textContent = 'Compartir el ZIP';
-    const body = document.createElement('p'); body.textContent = 'Este navegador no permite compartir archivos ZIP desde una página web. Descargalo y compartilo desde tu gestor de archivos.';
+    const title = document.createElement('h3'); title.id = 'shareDialogTitle'; title.textContent = 'Compartir el archivo';
+    const body = document.createElement('p'); body.textContent = 'Este navegador no permite compartir este tipo de archivo desde una página web. Descargalo y compartilo desde tu gestor de archivos.';
     const info = document.createElement('div'); info.className = 'share-file';
     const infoName = document.createElement('span'); infoName.textContent = preparedZipName;
     const infoSize = document.createElement('span'); infoSize.textContent = formatBytes(preparedZipBlob.size);
     info.append(infoName, infoSize);
     const steps = document.createElement('ol'); steps.className = 'share-steps';
-    ['Descargá el ZIP.', 'Abrí Archivos y entrá en Descargas.', 'Mantené presionado el ZIP y tocá Compartir.'].forEach(text => {
+    ['Descargá el archivo.', 'Abrí Archivos y entrá en Descargas.', 'Mantené presionado el archivo y tocá Compartir.'].forEach(text => {
       const li = document.createElement('li'); li.textContent = text; steps.append(li);
     });
     const status = document.createElement('div'); status.className = 'share-status'; status.setAttribute('role', 'status');
@@ -1543,7 +1553,7 @@
     const close = document.createElement('button'); close.type = 'button'; close.className = 'button subtle'; close.textContent = 'Cerrar';
     const refresh = () => {
       download.className = zipDownloaded ? 'button' : 'button primary';
-      download.textContent = zipDownloaded ? 'Descargar de nuevo' : 'Descargar ZIP';
+      download.textContent = zipDownloaded ? 'Descargar de nuevo' : 'Descargar';
       status.textContent = zipDownloaded ? `Descargado como ${preparedZipName}. Buscalo en Descargas y compartilo desde ahí.` : '';
       status.classList.toggle('show', zipDownloaded);
     };
@@ -1596,18 +1606,55 @@
     renderInventory(mapPanel, info);
   }
 
+  async function readManyFiles(files) {
+    const entries = [];
+    for (const f of files) {
+      const data = new Uint8Array(await f.arrayBuffer());
+      if (/\.zip$/i.test(f.name)) entries.push(...await readZip(data));
+      else entries.push({ name: baseName(f.name), data, originalSize: data.length });
+    }
+    const seen = new Set();
+    entries.forEach(e => {
+      const k = e.name.toLowerCase();
+      if (seen.has(k)) throw new Error(`Hay dos archivos con el nombre ${baseName(e.name)}.`);
+      seen.add(k);
+    });
+    return entries;
+  }
+
+  function setSelection(list, append) {
+    const incoming = Array.from(list || []);
+    if (!incoming.length) return;
+    const base = append && !selectionUsed ? selectedFiles : [];
+    const merged = base.slice();
+    incoming.forEach(f => {
+      const i = merged.findIndex(x => x.name === f.name);
+      if (i >= 0) merged[i] = f; else merged.push(f);
+    });
+    selectedFiles = merged;
+    selectionUsed = false;
+    selectedFile = merged.find(f => /\.zip$/i.test(f.name)) || merged[0];
+    const total = merged.reduce((sum, f) => sum + f.size, 0);
+    $('fileName').textContent = merged.length > 1 ? `${merged.length} archivos seleccionados` : selectedFile.name;
+    $('fileHint').textContent = merged.length > 1 ? `${formatBytes(total)} · Podés sumar más archivos o analizar` : `${formatBytes(selectedFile.size)} · Listo para analizar`;
+    loadBtn.disabled = false;
+    clearNotice();
+  }
+
   async function loadSelectedFile() {
     if (!selectedFile) return;
+    selectionUsed = true;
     clearNotice(); setBusy(true, 'Leyendo y analizando archivo…'); setStage('idle');
     revokeSceneUrls();
     originalEntries = []; workingEntries = []; targetPath = null; initialTargetPath = null; mapSlot = null;
     targetMetaPath = null; scenePath = null; metaInfo = null; sourceKind = null; applied = false; appliedMessages = []; preparedZipBlob = null;
     targetRow.classList.remove('show'); targetSelect.disabled = false;
     try {
-      if (selectedFile.size > MAX_FILE_SIZE) throw new Error(`El archivo supera el límite de ${formatBytes(MAX_FILE_SIZE)}.`);
-      const bytes = new Uint8Array(await selectedFile.arrayBuffer());
-      if (/\.zip$/i.test(selectedFile.name)) {
-        originalEntries = await readZip(bytes);
+      const multi = selectedFiles.length > 1;
+      if (selectedFiles.reduce((sum, f) => sum + f.size, 0) > MAX_FILE_SIZE) throw new Error(`El archivo supera el límite de ${formatBytes(MAX_FILE_SIZE)}.`);
+      const bytes = multi ? null : new Uint8Array(await selectedFile.arrayBuffer());
+      if (multi || /\.zip$/i.test(selectedFile.name)) {
+        originalEntries = multi ? await readManyFiles(selectedFiles) : await readZip(bytes);
         if (!originalEntries.length) throw new Error('El ZIP no contiene archivos utilizables.');
         sourceKind = 'zip';
         workingEntries = cloneEntries(originalEntries);
@@ -1632,7 +1679,7 @@
         workingEntries = cloneEntries(originalEntries);
         targetPath = originalEntries[0].name; initialTargetPath = targetPath; mapSlot = matchSlotName(targetPath, 'bytes');
         updateSelectionData(); updateSummary();
-        notice('ProjectData individual cargado. El resultado se preparará dentro de un ZIP.', 'info');
+        notice('ProjectData individual cargado. El resultado se preparará como un archivo individual, sin ZIP.', 'info');
       } else {
         throw new Error('Formato no admitido. Seleccioná un ZIP o un ProjectData_slot_n.bytes individual. No se aceptan archivos .meta individuales.');
       }
@@ -1652,25 +1699,22 @@
 
   chooseBtn.addEventListener('click', () => fileInput.click());
   fileInput.addEventListener('change', () => {
-    selectedFile = fileInput.files && fileInput.files[0] ? fileInput.files[0] : null;
-    $('fileName').textContent = selectedFile ? selectedFile.name : 'Seleccioná un ZIP o un ProjectData .bytes';
-    $('fileHint').textContent = selectedFile ? `${formatBytes(selectedFile.size)} · Listo para analizar` : 'Podés cargar un ZIP completo o un ProjectData_slot_n.bytes individual.';
-    loadBtn.disabled = !selectedFile;
-    clearNotice();
+    setSelection(fileInput.files, true);
+    fileInput.value = '';
   });
   loadBtn.addEventListener('click', loadSelectedFile);
   targetSelect.addEventListener('change', onTargetChange);
 
   dropzone.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fileInput.click(); } });
-  ['dragenter','dragover'].forEach(ev => dropzone.addEventListener(ev, e => { e.preventDefault(); dropzone.classList.add('drag'); }));
-  ['dragleave','drop'].forEach(ev => dropzone.addEventListener(ev, e => { e.preventDefault(); dropzone.classList.remove('drag'); }));
-  dropzone.addEventListener('drop', e => {
-    const f = e.dataTransfer?.files?.[0];
-    if (!f) return;
-    selectedFile = f;
-    try { fileInput.files = e.dataTransfer.files; } catch (_) {}
-    $('fileName').textContent = f.name; $('fileHint').textContent = `${formatBytes(f.size)} · Listo para analizar`;
-    loadBtn.disabled = false; clearNotice();
+  let dragDepth = 0;
+  window.addEventListener('dragenter', e => { e.preventDefault(); dragDepth++; dropzone.classList.add('drag'); });
+  window.addEventListener('dragover', e => { e.preventDefault(); });
+  window.addEventListener('dragleave', () => { dragDepth = Math.max(0, dragDepth - 1); if (!dragDepth) dropzone.classList.remove('drag'); });
+  window.addEventListener('drop', e => {
+    e.preventDefault();
+    dragDepth = 0;
+    dropzone.classList.remove('drag');
+    setSelection(e.dataTransfer && e.dataTransfer.files, true);
   });
 
   document.addEventListener('visibilitychange', () => {
